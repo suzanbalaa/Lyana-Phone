@@ -308,6 +308,8 @@ function closeApp(instant){
   else{w.style.transform="scale(.9)";w.style.opacity="0";}
   setTimeout(()=>w.remove(),450);
 }
+// When the phone hides the page (home button, app switch, lock), let the open app save everything, then put it back.
+function flushApp(){if(!current||!win)return;const id=current,a=APPS[id];const root=win.querySelector(".app-root");if(!root)return;if(cleanup){try{cleanup();}catch(e){}}cleanup=null;saveSys();root.innerHTML="";const api=makeApi(id);api.setDark(!!a.darkStatus);try{const r=a.mount(root,api);cleanup=typeof r==="function"?r:null;}catch(e){console.error(e);}}
 // home bar: tap or swipe up
 (function(){const hb=$("#homebar");let y0=null;hb.addEventListener("pointerdown",e=>{y0=e.clientY;hb.setPointerCapture(e.pointerId);});hb.addEventListener("pointerup",e=>{if(y0==null)return;const dy=y0-e.clientY;y0=null;if(dy>-10){haptic(10);closeApp();}});hb.addEventListener("pointercancel",()=>{y0=null;});})();
 
@@ -394,7 +396,9 @@ window.__bootPhone=function(){
   if(!sys.setup){$("#home").classList.add("away");runSetup(()=>{$("#home").classList.remove("away");banner(null,"Welcome, "+sys.name+"! Every game here earns gems 💎");});}
   else if(params.get("app")&&APPS[params.get("app")]){openApp(params.get("app"));}
   else showLock();
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){tick();renderWidget();}});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){tick();renderWidget();}else flushApp();});
+  window.addEventListener("pagehide",flushApp);
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}
   document.addEventListener("gesturestart",e=>e.preventDefault());
 };
 window.__phoneDebug={APPS,ORDER,openApp,closeApp,sys};
@@ -3229,7 +3233,7 @@ Phone.register({
     const save = () => api.store.set("st", st), saveCur = () => api.store.set("cur", cur), saveLooks = () => api.store.set("looks", looks), saveCtx = () => api.store.set("ctx", ctx);
     save(); saveCtx(); saveCur();
     const undo = [];
-    const unl = (key, cost) => !cost || st.unl.includes(key);
+    const unl = () => true; // everything is open (Suzan asked to remove the locks)
     const theme = () => ctx.mode === "free" ? null : THEMES[ctx.mode === "daily" ? dailyIdx() : ctx.th] || THEMES[0];
     const today = dayKey();
 
@@ -3918,7 +3922,7 @@ function fresh(){const owned={};LIST.forEach(c=>{if(!c.$)owned[c.id]=1;});const 
  s.clients.push(genClient(++s.cc,s));return s;}
 function load(a){let s=null;try{s=a.store.get("s",null);}catch(e){s=null;}if(!s||s.v!==1||!Array.isArray(s.unlocked))s=fresh();
  s.stats=Object.assign({served:0,perfect:0,photos:0,tours:0},s.stats||{});s.tut=s.tut||{};s.hist=s.hist||[];s.clients=(s.clients||[]).filter(c=>c&&PERS[c.p]&&ROOMS[c.room]);s.owned=s.owned||{};s.pats=s.pats||{};s.floors=s.floors||{};s.rooms=s.rooms||{};
- LIST.forEach(c=>{if(!c.$)s.owned[c.id]=1;});const fix=cf=>{if(!cf||!Array.isArray(cf.items))return;cf.items=cf.items.filter(it=>it&&CAT[it.k]);cf.items.forEach(it=>{const w=CAT[it.k].w;it.x=Math.max(0,Math.min(COLS-w,+it.x||0));if(CAT[it.k].p!=="w")it.r=Math.max(0,Math.min(ROWS-1,+it.r||0));});};Object.keys(s.rooms).forEach(k=>fix(s.rooms[k]));if(s.project)fix(s.project.cfg);s.unlocked=s.unlocked.filter(k=>ROOMS[k]);s.unlocked.forEach(k=>{if(!s.rooms[k])s.rooms[k]=defRoom(k);});
+ LIST.forEach(c=>{s.owned[c.id]=1;});Object.keys(PATS).forEach(k=>{s.pats[k]=1;});Object.keys(FLOORS).forEach(k=>{s.floors[k]=1;});ROOM_ORDER.forEach(k=>{if(!s.unlocked.includes(k))s.unlocked.push(k);});const fix=cf=>{if(!cf||!Array.isArray(cf.items))return;cf.items=cf.items.filter(it=>it&&CAT[it.k]);cf.items.forEach(it=>{const w=CAT[it.k].w;it.x=Math.max(0,Math.min(COLS-w,+it.x||0));if(CAT[it.k].p!=="w")it.r=Math.max(0,Math.min(ROWS-1,+it.r||0));});};Object.keys(s.rooms).forEach(k=>fix(s.rooms[k]));if(s.project)fix(s.project.cfg);s.unlocked=s.unlocked.filter(k=>ROOMS[k]);s.unlocked.forEach(k=>{if(!s.rooms[k])s.rooms[k]=defRoom(k);});
  if(s.project&&(!s.project.client||!PERS[s.project.client.p]||!s.project.cfg))s.project=null;if(typeof s.coins!=="number")s.coins=150;if(!s.lvl)s.lvl=1;return s;}
 function refill(s){let ch=false;const now=Date.now();if(!s.last||s.last>now)s.last=now;if(s.clients.length>=3){s.last=now;return false;}
  while(s.clients.length<3&&now-s.last>=EVERY){s.last+=EVERY;s.clients.push(genClient(++s.cc,s));ch=true;}if(s.clients.length>=3)s.last=now;return ch;}
