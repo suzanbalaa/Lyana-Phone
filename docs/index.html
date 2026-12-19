@@ -61,6 +61,15 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .homebar i{width:136px;height:5px;border-radius:3px;background:rgba(255,255,255,.8);box-shadow:0 0 0 1px rgba(0,0,0,.15);transition:transform .2s}
 .homebar.dark i{background:rgba(0,0,0,.6)}
 .homebar:active i{transform:scaleX(1.08)}
+.fhome{position:absolute;z-index:8600;width:54px;height:54px;border-radius:50%;display:none;place-items:center;touch-action:none;background:rgba(28,26,40,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 4px 14px rgba(0,0,0,.35),inset 0 0 0 1.5px rgba(255,255,255,.35);opacity:.72;transition:opacity .2s,transform .15s,left .25s,top .25s}
+.fhome.on{display:grid}.fhome.drag{transition:none;opacity:1}.fhome:active{opacity:1;transform:scale(.93)}
+.fhome svg{width:28px;height:28px}
+.editbar{position:absolute;right:16px;top:calc(var(--safe-top) + 2px);z-index:50;display:none;background:rgba(255,255,255,.92);color:#111;font-weight:700;font-size:16px;padding:9px 18px;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.editing .editbar{display:block}
+.editing .icon .tile{animation:jig .28s infinite alternate}
+.editing .icon:nth-child(2n) .tile{animation-delay:-.14s}
+.icon .rm{position:absolute;top:-7px;left:2px;width:26px;height:26px;border-radius:50%;background:rgba(60,60,70,.92);color:#fff;font-size:22px;line-height:24px;font-weight:700;display:none;z-index:3;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.editing .icon .rm{display:block}
 /* banners, sheets, toasts */
 .banner{position:absolute;left:10px;right:10px;top:calc(var(--safe-top) + 4px);z-index:9500;border-radius:22px;padding:12px 14px;background:rgba(245,245,250,.82);color:#111;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);display:flex;gap:11px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);transform:translateY(-140%);transition:transform .45s cubic-bezier(.2,.9,.3,1.15)}
 .banner.show{transform:none}
@@ -150,12 +159,14 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   <div class="scrim"></div>
   <div class="status" id="status"><span id="sbTime">9:41</span><span class="ic"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0z M3.3 6.8a6.6 6.6 0 0 1 9.4 0l-1.2 1.2a4.9 4.9 0 0 0-7 0z M1 4.5a9.9 9.9 0 0 1 14 0l-1.2 1.2a8.2 8.2 0 0 0-11.6 0z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="18" height="9" rx="2" fill="currentColor"/><rect x="25" y="4.5" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".45"/></svg></span></div>
   <div class="home" id="home">
+    <button class="editbar" id="editbar">Done</button>
     <div class="widget" id="widget"></div>
     <div class="grid" id="grid"></div>
     <div class="dots"><i></i></div>
     <div class="dock" id="dock"></div>
   </div>
   <div class="homebar" id="homebar"><i></i></div>
+  <button class="fhome" id="fhome" aria-label="Home"><svg viewBox="0 0 28 28"><path d="M4 13.5 14 5l10 8.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 12v10.5h13V12" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><rect x="12" y="16" width="4" height="6.5" rx="1" fill="#fff"/></svg></button>
 </div>
 <script>
 "use strict";
@@ -168,6 +179,7 @@ const jget=(k,d)=>{try{const v=LS.getItem(K+k);return v==null?d:JSON.parse(v);}c
 const jset=(k,v)=>{try{LS.setItem(K+k,JSON.stringify(v));}catch(e){}};
 const device=$("#device");
 const sys=jget("sys",{name:"",wall:"aurora",accent:"#ff5fa2",sound:true,haptics:true,gems:20,owned:["aurora","sunset","ocean"],trophies:{},setup:false,dock:null,badges:{}});
+if(!Array.isArray(sys.hidden))sys.hidden=[];
 const saveSys=()=>jset("sys",sys);
 
 /* ---------- wallpapers ---------- */
@@ -244,16 +256,25 @@ function makeApi(id){
 
 /* ---------- icons/home ---------- */
 const DOCK_DEFAULT=["cafe","studio","story","planet"];
-function iconEl(id){const a=APPS[id];const d=el("button","icon");d.dataset.app=id;d.innerHTML='<div class="tile"></div><div class="lbl"></div>';const t=$(".tile",d);t.style.background=a.icon.bg;t.innerHTML=a.icon.svg||"";$(".lbl",d).textContent=a.name;const b=sys.badges[id];if(b){const s=el("span","badge");s.textContent=b>99?"99+":b;d.appendChild(s);}d.onclick=()=>{sfx("open");openApp(id,t);};return d;}
-function renderIcons(){const grid=$("#grid"),dock=$("#dock");grid.innerHTML="";dock.innerHTML="";const dockIds=(sys.dock||DOCK_DEFAULT).filter(x=>APPS[x]);ORDER.filter(x=>!dockIds.includes(x)).forEach(id=>grid.appendChild(iconEl(id)));dockIds.forEach(id=>dock.appendChild(iconEl(id)));}
+const KEEP=["settings"];let editing=false;
+function setEditing(on){editing=on;$("#home").classList.toggle("editing",on);if(on){haptic(15);sfx("pop");}}
+function removeApp(id){const a=APPS[id];confirmBox("Remove "+a.name+"?","It leaves your home screen. Your progress stays saved, and you can bring it back any time in Settings.","Remove","Keep it").then(ok=>{if(!ok)return;if(!sys.hidden.includes(id))sys.hidden.push(id);saveSys();sfx("whoosh");renderIcons();renderWidget();toast(a.name+" removed. Get it back in Settings.");});}
+function iconEl(id){const a=APPS[id];const d=el("button","icon");d.dataset.app=id;d.innerHTML='<div class="tile"></div><div class="lbl"></div>';const t=$(".tile",d);t.style.background=a.icon.bg;t.innerHTML=a.icon.svg||"";$(".lbl",d).textContent=a.name;const b=sys.badges[id];if(b){const s=el("span","badge");s.textContent=b>99?"99+":b;d.appendChild(s);}
+ if(!KEEP.includes(id)){const r=el("span","rm","−");r.setAttribute("role","button");r.setAttribute("aria-label","Remove "+a.name);r.addEventListener("click",e=>{e.stopPropagation();if(editing)removeApp(id);});d.appendChild(r);}
+ let lp=null,fired=false,x0=0,y0=0;const clear=()=>{if(lp){clearTimeout(lp);lp=null;}};
+ d.addEventListener("pointerdown",e=>{fired=false;x0=e.clientX;y0=e.clientY;clear();lp=setTimeout(()=>{lp=null;fired=true;if(!editing)setEditing(true);},550);});
+ d.addEventListener("pointermove",e=>{if(Math.abs(e.clientX-x0)+Math.abs(e.clientY-y0)>12)clear();});
+ d.addEventListener("pointerup",clear);d.addEventListener("pointercancel",clear);d.addEventListener("contextmenu",e=>e.preventDefault());
+ d.onclick=()=>{if(fired){fired=false;return;}if(editing){if(!KEEP.includes(id))removeApp(id);return;}sfx("open");openApp(id,t);};return d;}
+function renderIcons(){const grid=$("#grid"),dock=$("#dock");grid.innerHTML="";dock.innerHTML="";const vis=x=>APPS[x]&&!sys.hidden.includes(x);const dockIds=(sys.dock||DOCK_DEFAULT).filter(vis);ORDER.filter(x=>vis(x)&&!dockIds.includes(x)).forEach(id=>grid.appendChild(iconEl(id)));dockIds.forEach(id=>dock.appendChild(iconEl(id)));dock.style.display=dockIds.length?"":"none";}
 function greet(){const h=new Date().getHours();return h<5?"Up late":h<12?"Good morning":h<17?"Good afternoon":h<21?"Good evening":"Good night";}
-function renderWidget(){const w=$("#widget");w.innerHTML='<div class="gems"></div><h2></h2><div class="today"></div>';$(".gems",w).textContent=sys.gems+" 💎";$("h2",w).textContent=greet()+", "+(sys.name||"friend")+"!";const td=$(".today",w);const items=[];ORDER.forEach(id=>{const a=APPS[id];if(a.today){try{const s=a.today(makeApi(id));if(s)items.push([id,s]);}catch(e){}}});const day=Math.floor(Date.now()/864e5);const pick=[];for(let i=0;i<items.length&&pick.length<2;i++)pick.push(items[(day+i)%items.length]);if(!pick.length){td.innerHTML='<div style="opacity:.8">Tap an app to start playing.</div>';return;}pick.forEach(([id,s])=>{const b=el("button");b.innerHTML='<span class="t-ic"></span><span></span>';const ic=$(".t-ic",b);ic.style.background=APPS[id].icon.bg;ic.innerHTML=APPS[id].icon.svg;b.lastChild.innerHTML="<b></b> ";b.lastChild.firstChild.textContent=APPS[id].name+":";b.lastChild.appendChild(document.createTextNode(s));b.onclick=()=>{sfx("open");openApp(id,ic);};td.appendChild(b);});}
+function renderWidget(){const w=$("#widget");w.innerHTML='<div class="gems"></div><h2></h2><div class="today"></div>';$(".gems",w).textContent=sys.gems+" 💎";$("h2",w).textContent=greet()+", "+(sys.name||"friend")+"!";const td=$(".today",w);const items=[];ORDER.forEach(id=>{const a=APPS[id];if(sys.hidden.includes(id))return;if(a.today){try{const s=a.today(makeApi(id));if(s)items.push([id,s]);}catch(e){}}});const day=Math.floor(Date.now()/864e5);const pick=[];for(let i=0;i<items.length&&pick.length<2;i++)pick.push(items[(day+i)%items.length]);if(!pick.length){td.innerHTML='<div style="opacity:.8">Tap an app to start playing.</div>';return;}pick.forEach(([id,s])=>{const b=el("button");b.innerHTML='<span class="t-ic"></span><span></span>';const ic=$(".t-ic",b);ic.style.background=APPS[id].icon.bg;ic.innerHTML=APPS[id].icon.svg;b.lastChild.innerHTML="<b></b> ";b.lastChild.firstChild.textContent=APPS[id].name+":";b.lastChild.appendChild(document.createTextNode(s));b.onclick=()=>{sfx("open");openApp(id,ic);};td.appendChild(b);});}
 
 /* ---------- open / close ---------- */
 let current=null,win=null,cleanup=null,openRect=null;
 function devRect(){return device.getBoundingClientRect();}
 function openApp(id,fromEl){
-  if(!APPS[id])return;
+  if(!APPS[id])return;if(editing)setEditing(false);
   if(current){closeApp(true);}
   const a=APPS[id];current=id;
   if(sys.badges[id]){sys.badges[id]=0;saveSys();renderIcons();}
@@ -269,13 +290,13 @@ function openApp(id,fromEl){
   else{win.style.transform="translateY(30px) scale(.96)";win.style.opacity="0";}
   win.getBoundingClientRect();
   win.classList.add("anim");win.style.transform="none";win.style.opacity="1";win.style.borderRadius="";
-  $("#home").classList.add("away");$("#homebar").classList.add("on");
+  $("#home").classList.add("away");$("#homebar").classList.add("on");$("#fhome").classList.add("on");placeHome();if(!sys.homeTip){sys.homeTip=1;saveSys();setTimeout(()=>toast("Tap the round home button to go back"),900);}
 }
 function closeApp(instant){
   if(!win)return;const w=win,id=current;
   if(cleanup){try{cleanup();}catch(e){}}
   cleanup=null;current=null;win=null;
-  $("#homebar").classList.remove("on");$("#status").classList.remove("dark");$("#homebar").classList.remove("dark");
+  $("#homebar").classList.remove("on");$("#fhome").classList.remove("on");$("#status").classList.remove("dark");$("#homebar").classList.remove("dark");
   $("#home").classList.remove("away");renderWidget();renderIcons();
   if(instant){w.remove();return;}
   sfx("close");
@@ -290,6 +311,17 @@ function closeApp(instant){
 // home bar: tap or swipe up
 (function(){const hb=$("#homebar");let y0=null;hb.addEventListener("pointerdown",e=>{y0=e.clientY;hb.setPointerCapture(e.pointerId);});hb.addEventListener("pointerup",e=>{if(y0==null)return;const dy=y0-e.clientY;y0=null;if(dy>-10){haptic(10);closeApp();}});hb.addEventListener("pointercancel",()=>{y0=null;});})();
 
+// floating home button: tap to go home, drag to move it
+function placeHome(){const f=$("#fhome");const W=device.clientWidth||390,H=device.clientHeight||844;const p=sys.fh||{side:1,y:.6};const top=Math.min(H-150,Math.max(70,p.y*H));f.style.top=top+"px";f.style.left=(p.side?W-54-10:10)+"px";}
+(function(){const f=$("#fhome");let st=null;
+ f.addEventListener("pointerdown",e=>{st={x:e.clientX,y:e.clientY,l:f.offsetLeft,t:f.offsetTop,moved:false};try{f.setPointerCapture(e.pointerId);}catch(_){}});
+ f.addEventListener("pointermove",e=>{if(!st)return;const sc=parseFloat(getComputedStyle(device).getPropertyValue("--fs"))||1;const dx=(e.clientX-st.x)/sc,dy=(e.clientY-st.y)/sc;if(!st.moved&&Math.abs(dx)+Math.abs(dy)<8)return;st.moved=true;f.classList.add("drag");f.style.left=(st.l+dx)+"px";f.style.top=(st.t+dy)+"px";});
+ const up=()=>{if(!st)return;const m=st.moved;st=null;f.classList.remove("drag");if(m){const W=device.clientWidth||390,H=device.clientHeight||844;sys.fh={side:f.offsetLeft+27>W/2?1:0,y:Math.max(0,Math.min(1,f.offsetTop/H))};saveSys();placeHome();}else{haptic(10);closeApp();}};
+ f.addEventListener("pointerup",up);f.addEventListener("pointercancel",()=>{if(st){st.moved=true;up();}});
+ window.addEventListener("resize",()=>{if(current)placeHome();});})();
+$("#editbar").addEventListener("click",()=>{setEditing(false);sfx("tap");});
+$("#home").addEventListener("click",e=>{if(editing&&(e.target.id==="home"||e.target.id==="grid"||e.target.classList.contains("widget")))setEditing(false);});
+
 /* ---------- lock screen ---------- */
 function fmtTime(d){let h=d.getHours()%12||12;return h+":"+String(d.getMinutes()).padStart(2,"0");}
 function tick(){const d=new Date();$("#sbTime").textContent=fmtTime(d);const lt=$(".lk-time");if(lt)lt.textContent=fmtTime(d);}
@@ -300,7 +332,7 @@ function showLock(){
   $(".lk-date",lk).textContent=d.toLocaleDateString("en",{weekday:"long",month:"long",day:"numeric"});
   $(".lk-time",lk).textContent=fmtTime(d);
   const notes=$(".lk-notes",lk);let n=0;
-  ORDER.forEach(id=>{const a=APPS[id];if(!a.lockNote||n>=3)return;let s=null;try{s=a.lockNote(makeApi(id));}catch(e){}if(!s)return;n++;const x=el("div","lk-note");x.style.animationDelay=(0.25+n*0.12)+"s";x.innerHTML='<div class="b-ic"></div><div><b style="display:block;font-size:13px;opacity:.85"></b><span></span></div>';const ic=$(".b-ic",x);ic.style.background=a.icon.bg;ic.innerHTML=a.icon.svg;$("b",x).textContent=a.name;$("span",x).textContent=s;notes.appendChild(x);});
+  ORDER.forEach(id=>{const a=APPS[id];if(!a.lockNote||n>=3||sys.hidden.includes(id))return;let s=null;try{s=a.lockNote(makeApi(id));}catch(e){}if(!s)return;n++;const x=el("div","lk-note");x.style.animationDelay=(0.25+n*0.12)+"s";x.innerHTML='<div class="b-ic"></div><div><b style="display:block;font-size:13px;opacity:.85"></b><span></span></div>';const ic=$(".b-ic",x);ic.style.background=a.icon.bg;ic.innerHTML=a.icon.svg;$("b",x).textContent=a.name;$("span",x).textContent=s;notes.appendChild(x);});
   device.appendChild(lk);$("#home").classList.add("away");
   let y0=null,dy=0;
   const go=()=>{sfx("unlock");haptic(12);lk.style.transition="";lk.classList.add("gone");$("#home").classList.remove("away");setTimeout(()=>lk.remove(),500);};
@@ -332,6 +364,7 @@ Phone.register({id:"settings",name:"Settings",icon:{bg:"linear-gradient(#a1a1aa,
     Object.keys(WALLS).forEach(k=>{const W=WALLS[k];const x=el("button");x.style.background=W.css;const own=sys.owned.includes(k);if(sys.wall===k)x.classList.add("on");const sp=el("span");sp.textContent=own?W.name:W.price+" 💎";x.appendChild(sp);x.onclick=async()=>{if(!own){if(sys.gems<W.price){toast("Play games to earn "+(W.price-sys.gems)+" more 💎");sfx("bad");return;}if(!(await confirmBox("Unlock "+W.name+"?","This costs "+W.price+" gems.","Unlock")))return;sys.gems-=W.price;sys.owned.push(k);sfx("win");confetti(40);}sys.wall=k;saveSys();applyWall();sfx("tap");render();};wl.appendChild(x);});
     b.appendChild(el("div","grp-t","Color"));const g3=el("div","grp");const cs=el("div","colors");g3.appendChild(cs);b.appendChild(g3);
     ACCENTS.forEach(c=>{const x=el("button");x.style.background=c;if(sys.accent===c)x.classList.add("on");x.onclick=()=>{sys.accent=c;saveSys();applyWall();sfx("tap");render();};cs.appendChild(x);});
+    b.appendChild(el("div","grp-t","Apps on my home screen"));const ga=el("div","grp");ORDER.filter(x=>!KEEP.includes(x)).forEach(id=>{const A=APPS[id];const r=el("button","it");r.innerHTML='<span class="aic" style="width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none"></span><span></span><span class="sw"></span>';const ic=r.firstChild;ic.style.background=A.icon.bg;ic.innerHTML=A.icon.svg;if(ic.firstChild){ic.firstChild.style.width="20px";ic.firstChild.style.height="20px";}r.children[1].textContent=A.name;$(".sw",r).classList.toggle("on",!sys.hidden.includes(id));r.onclick=()=>{const i=sys.hidden.indexOf(id);if(i>=0)sys.hidden.splice(i,1);else sys.hidden.push(id);saveSys();sfx("tap");renderIcons();render();};ga.appendChild(r);});const tip=el("div","it");tip.style.cssText="font-size:14px;color:#777";tip.textContent="Tip: press and hold any app on the home screen to remove it.";ga.appendChild(tip);b.appendChild(ga);
     const g4=el("div","grp");g4.innerHTML='<button class="it snd">Sounds<span class="sw"></span></button><button class="it hap">Vibration<span class="sw"></span></button>';$(".snd .sw",g4).classList.toggle("on",sys.sound);$(".hap .sw",g4).classList.toggle("on",sys.haptics);$(".snd",g4).onclick=()=>{sys.sound=!sys.sound;saveSys();sfx("tap");render();};$(".hap",g4).onclick=()=>{sys.haptics=!sys.haptics;saveSys();render();};b.appendChild(g4);
     b.appendChild(el("div","grp-t","Home screen"));const g5=el("div","grp");g5.innerHTML='<div class="it" style="font-size:15px;color:#555">To keep this phone on your real home screen, tap Share in Safari, then Add to Home Screen.</div>';b.appendChild(g5);
     const g6=el("div","grp");g6.innerHTML='<button class="it rs" style="color:#ff3b30">Start over</button>';$(".rs",g6).onclick=async()=>{if(!(await confirmBox("Start over?","This erases all your games, gems and trophies on this device.","Erase everything")))return;if(!(await confirmBox("Are you sure?","This can't be undone.","Yes, erase")))return;Object.keys(LS).filter(k=>k.startsWith(K)).forEach(k=>LS.removeItem(k));location.reload();};b.appendChild(g6);
@@ -2392,7 +2425,7 @@ function mountAgent(root, api) {
     let url = ""; try { url = cv.toDataURL("image/png"); } catch (e) { }
     const b64 = url.split(",")[1] || ""; if (b64.length < 20) { api.toast("Pictures aren't available here"); return; }
     let blob; try { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); blob = new Blob([u], { type: "image/png" }); } catch (e) { api.toast("Pictures aren't available here"); return; }
-    try { const f = new File([blob], "secret-message.png", { type: "image/png" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: "Secret message" }).catch(() => { }); return; } } catch (e) { }
+    
     try { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "secret-message.png"; root.appendChild(a); a.click(); a.remove(); api.toast("Picture saved!"); } catch (e) { api.toast("Pictures aren't available here"); }
   }
   function gadgets(bd) {
@@ -2438,15 +2471,8 @@ function mountAgent(root, api) {
         ob.textContent = result();
       }
       out();
-      acts.appendChild(btn("nb sm", "⧉ Copy", () => { const r = result(); if (!r.trim()) { api.toast("Type a message first"); return; } if (ci === "pigpen" && G.mode === "enc") { api.toast("Pigpen is shapes: use Picture!"); return; } copyText(r).then(ok => { if (dead) return; api.toast(ok ? "Copied! Paste it to your cousins." : "Copy not supported here. Press and hold to select."); if (ok) api.sfx("good"); }); }, true));
-      acts.appendChild(btn("nb sm alt", "↗ Share", () => {
-        const r = result(); if (!r.trim()) { api.toast("Type a message first"); return; }
-        if (ci === "pigpen" && G.mode === "enc") { ppPicture(G.t); return; }
-        const text = G.mode === "enc" ? "🕵️ Secret message from Agent " + S.code + ":\n" + r + "\n(Code: " + gKeyNote(ci, o) + ")" : r;
-        if (navigator.share) { navigator.share({ title: "Secret message", text }).catch(() => { }); } else copyText(text).then(ok => { if (!dead) api.toast(ok ? "Copied with the key! Paste it anywhere." : "Sharing isn't available here."); });
-      }, true));
+      acts.appendChild(btn("nb sm", "⧉ Copy", () => { const r = result(); if (!r.trim()) { api.toast("Type a message first"); return; } if (ci === "pigpen" && G.mode === "enc") { api.toast("Pigpen is shapes: draw them on paper!"); return; } copyText(r).then(ok => { if (dead) return; api.toast(ok ? "Copied! Paste it to your cousins." : "Copy not supported here. Press and hold to select."); if (ok) api.sfx("good"); }); }, true));
       if (ci === "morse") acts.appendChild(btn("nb sm alt", "▶ Play", () => { const plain = G.mode === "enc" ? (G.t || "").toUpperCase() : result(); if (!api.soundOn()) api.toast("Sound is off in Settings"); playSeq(plain.replace(/[^A-Z ]/g, ""), null, null); }, true));
-      if (ci === "pigpen" && G.mode === "enc") acts.appendChild(btn("nb sm alt", "🖼 Picture", () => ppPicture(G.t), true));
       if (!(ci === "pigpen")) acts.appendChild(btn("nb sm alt", "⇅ Swap", () => { const r = result(); G.mode = G.mode === "enc" ? "dec" : "enc"; G.t = r; save(); body(); }, true));
     }
     body();
@@ -5907,7 +5933,7 @@ if (typeof window !== "undefined" && window.__islandDebug) window.__islandDebug(
 /* Question bank. Line format: <cat><level>|question|right|wrong|wrong|wrong
    cat: A Animals, S Space, G Geography, F Food, C Science, W Words, M Math,
         I Inventions, P Sports, N Nature, U Music, B Human Body
-   level: 1 Kid, 2 Teen, 3 Grown-up                                      */
+   level: 1 Easy, 2 Medium, 3 Hard                                      */
 const RAW = `A1|What is a baby kangaroo called?|Joey|Cub|Kit|Calf
 A1|How many legs does a spider have?|8|6|10|12
 A1|What do giant pandas mostly eat?|Bamboo|Fish|Insects|Acorns
@@ -6284,7 +6310,7 @@ const EMO_RAW = `1|w|☀️ 🌻|Sunflower|Sunshine
 /* ------------------------------------------------------------------ */
 const CATS = { A:["Animals","🐾","#f97316"], S:["Space","🪐","#818cf8"], G:["Geography","🌍","#38bdf8"], F:["Food","🍕","#fb7185"], C:["Science","🧪","#34d399"], W:["Words","🔤","#c084fc"], M:["Math","➗","#60a5fa"], I:["Inventions","💡","#facc15"], P:["Sports","⚽","#4ade80"], N:["Nature","🌿","#86efac"], U:["Music","🎵","#f472b6"], B:["Human Body","🫀","#f87171"], X:["Our pack","✍️","#fbbf24"], E:["Emoji riddle","😎","#fde047"] };
 const CAT_KEYS = "ASGFCWMIPNUB".split("");
-const LV = ["Anyone","Kid","Teen","Grown-up"];
+const LV = ["Anyone","Easy","Medium","Hard"];
 const TIME = [16,20,16,13];
 const MASTER = 15;
 const AVATARS = ["🦄","🦊","🐼","🐸","🐙","🦁","🐯","🐨","🐵","🦉","🐧","🐢","🐬","🦋","🐳","🦖","🌟","🍩","🚀","🎸","👑","🍉"];
@@ -6292,7 +6318,7 @@ const COLORS = ["#ff4d8d","#8b5cf6","#38bdf8","#22c55e","#f59e0b","#14b8a6","#ef
 const LENS = { quick:{w:2,b:4,e:1,n:"Quick",t:"about 8 min"}, classic:{w:3,b:6,e:2,n:"Classic",t:"about 15 min"}, marathon:{w:4,b:9,e:3,n:"Marathon",t:"about 25 min"} };
 const ROUNDS = [null,
   {n:"Warm-up",e:"🔥",rule:"Pass the phone around. Answer before the ring runs out. Faster answers score more points!"},
-  {n:"Buzzer Battle",e:"🚨",rule:"Everyone gets a buzzer. Wait for BUZZ, then smash yours first! Wrong answers let others steal. Grown-ups' buzzers wake up a moment later on easier questions, to keep it fair."},
+  {n:"Buzzer Battle",e:"🚨",rule:"Everyone gets a buzzer. Wait for BUZZ, then smash yours first! Wrong answers let others steal. Players on Hard get their buzzer a moment later on easier questions, to keep it fair."},
   {n:"Emoji Riddles",e:"🤔",rule:"Each emoji clue hides a word or a saying. Crack it before the timer ends!"},
   {n:"Double or Nothing",e:"💰",rule:"Bet some of your points, then answer one last question. Right doubles your bet, wrong loses it. Lowest score goes first."}];
 
@@ -6868,7 +6894,7 @@ Phone.register({
       c.innerHTML = '<h3>Welcome to the show! 🎉</h3>' +
         '<div class="qz-ovr"><span>🎤</span><div>Host a game night for 2 to 6 players. Pass this phone around.</div></div>' +
         '<div class="qz-ovr"><span>🚨</span><div>Four rounds: Warm-up, Buzzer Battle, Emoji Riddles, then Double or Nothing.</div></div>' +
-        '<div class="qz-ovr"><span>⚖️</span><div>Each player picks Kid, Teen or Grown-up, so the questions are fair for every age.</div></div>' +
+        '<div class="qz-ovr"><span>⚖️</span><div>Each player picks Easy, Medium or Hard, so the questions are fair for everyone.</div></div>' +
         '<div class="qz-ovr"><span>🎯</span><div>Practice solo to master all 12 categories and win gems.</div></div>';
       const b = h("button", "qz-gold", "Let's play!"); b.style.width = "100%"; b.style.marginTop = "6px";
       b.onclick = () => { st.tut = true; saveSt(); api.sfx("good"); jingle(); ov.remove(); };
@@ -6885,7 +6911,7 @@ Phone.register({
       const list = h("div", "qz-plist ui-scroll"); list.style.marginTop = "8px"; scr.appendChild(list);
       const add = h("button", "qz-glass", "＋ Add a player"); add.style.flex = "none"; add.style.marginBottom = "8px";
       const seg = h("div", "qz-seg");
-      const help = h("div", "qz-help", "Kid: easier questions, more time. Grown-up: trickier ones, less time.");
+      const help = h("div", "qz-help", "Easy: simpler questions, more time. Hard: trickier ones, less time.");
       const start = h("button", "qz-gold", "🎬 Start the show!"); start.style.flex = "none"; start.style.marginTop = "8px";
       scr.append(add, seg, help, start);
       function render() {
@@ -7409,7 +7435,7 @@ Phone.register({
         CAT_KEYS.forEach(c => {
           const n = st.cat[c] || 0; const r = h("div", "qz-li"); r.innerHTML = '<span class="av"></span><span class="nm"><span></span><div class="sm"></div></span><span class="sc"></span>';
           r.querySelector(".av").textContent = CATS[c][1]; r.querySelector(".nm span").textContent = CATS[c][0];
-          r.querySelector(".sm").textContent = "Best: Kid " + (st.best[c + 1] || 0) + " · Teen " + (st.best[c + 2] || 0) + " · Grown-up " + (st.best[c + 3] || 0);
+          r.querySelector(".sm").textContent = "Best: Easy " + (st.best[c + 1] || 0) + " · Medium " + (st.best[c + 2] || 0) + " · Hard " + (st.best[c + 3] || 0);
           r.querySelector(".sc").textContent = (medal(n) || "") + " " + Math.min(n, MASTER) + "/" + MASTER; list.appendChild(r);
         });
       }
