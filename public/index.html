@@ -17,7 +17,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#0d0a1f;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:manipulation}
 input,textarea{-webkit-user-select:text;user-select:text;font:inherit}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
-#device{position:fixed;inset:0;overflow:hidden;background:#000;--safe-top:max(env(safe-area-inset-top),14px);--safe-bottom:max(env(safe-area-inset-bottom),8px);--app-top:var(--safe-top);--app-bottom:calc(var(--safe-bottom) + 18px);--accent:#ff5fa2}
+#device{position:fixed;inset:0;overflow:hidden;background:#000;--safe-top:max(env(safe-area-inset-top),14px);--safe-bottom:max(env(safe-area-inset-bottom),8px);--app-top:var(--safe-top);--app-bottom:calc(var(--safe-bottom) + 32px);--accent:#ff5fa2}
 #device.framed{inset:auto;left:50%;top:50%;width:390px;height:844px;transform:translate(-50%,-50%) scale(var(--fs,1));border-radius:56px;box-shadow:0 0 0 11px #1c1b22,0 0 0 13px #3b3a44,0 30px 80px rgba(0,0,0,.6);--safe-top:50px;--safe-bottom:20px}
 #device.framed::before{content:"";position:absolute;top:11px;left:50%;width:120px;height:34px;margin-left:-60px;background:#000;border-radius:20px;z-index:9999;pointer-events:none}
 .wall{position:absolute;inset:0;background-size:cover;background-position:center;transition:filter .4s,transform .4s}
@@ -56,9 +56,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #device.framed .win{border-radius:44px}
 .win.anim{transition:transform .42s cubic-bezier(.2,.85,.25,1),border-radius .42s,opacity .3s}
 .app-root{position:absolute;inset:0;overflow:hidden}
-.homebar{position:absolute;left:0;right:0;bottom:0;height:var(--app-bottom);z-index:8000;display:none;justify-content:center;align-items:flex-end;padding-bottom:max(2px,calc(var(--safe-bottom) - 8px));touch-action:none;cursor:pointer}
+.homebar{position:absolute;left:0;right:0;bottom:0;height:var(--app-bottom);z-index:8000;display:none;justify-content:center;align-items:flex-end;padding-bottom:max(4px,calc(var(--safe-bottom) - 10px));touch-action:none;cursor:pointer}
 .homebar.on{display:flex}
-.homebar i{display:flex;align-items:center;gap:6px;font-style:normal;font-size:15px;font-weight:700;color:#111;background:rgba(255,255,255,.92);padding:5px 18px 5px 14px;border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.3);transition:transform .15s;margin-bottom:max(0px,calc(18px - var(--safe-bottom)))}
+.homebar i{display:flex;align-items:center;gap:6px;font-style:normal;font-size:15px;font-weight:700;color:#111;background:rgba(255,255,255,.92);padding:5px 18px 5px 14px;border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.3);transition:transform .15s}
 .homebar i svg{width:16px;height:16px}
 .homebar.dark i{background:rgba(20,20,30,.88);color:#fff}
 .homebar:active i{transform:scale(.94)}
