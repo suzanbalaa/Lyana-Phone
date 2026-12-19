@@ -3280,7 +3280,7 @@ Phone.register({
     }
     function tutorial() {
       const o = overlay(`<div class="k">Welcome to the studio</div><h2 class="serif">Hello, designer ${esc(api.name())}!</h2>
-        <div class="steps"><div><b>1</b>Dress your model: clothes, colours, patterns.</div><div><b>2</b>Hit the runway and strike a pose.</div><div><b>3</b>Three judges score your look out of 30.</div><div><b>✦</b>Earn style points to unlock new pieces.</div></div>
+        <div class="steps"><div><b>1</b>Dress your model: clothes, colours, patterns.</div><div><b>2</b>Hit the runway and strike a pose.</div><div><b>3</b>Three judges score your look out of 30.</div><div><b>✦</b>Every piece, pattern and hairstyle is yours to try.</div></div>
         <p>Tip: the judges love looks that match the theme, colours that go together, and a finished look with shoes and accessories.</p>
         <div class="acts"><button class="rb pink go">Let's design</button></div>`);
       $(".go", o.card).onclick = () => { api.sfx("good"); st.tut = 1; save(); o.close(); };
@@ -4274,7 +4274,7 @@ async function onMainClick(e){const t=e.target.closest("button");if(!t||!alive)r
 function unlockRoom(k){if(st.unlocked.includes(k))return;st.unlocked.push(k);st.unlocked.sort((a,b)=>ROOM_ORDER.indexOf(a)-ROOM_ORDER.indexOf(b));st.rooms[k]=defRoom(k);const R0=ROOMS[k];st.pats[R0.wall[0]]=1;st.floors[R0.floor[0]]=1;api.sfx("unlock");api.confetti(80);chime(TADA);save();checkRooms();api.toast("The "+R0.n+" is yours!");}
 
 /* ---------- welcome ---------- */
-function showWelcome(){const ov=hEl("div","hb-ovbg");ov.innerHTML=`<div class="hb-modal"><div class="hb-big">${ICON}</div><h2>Welcome to Dream House, ${esc(api.name())}!</h2><p>You're the newest interior designer in town.</p><div class="hb-steps"><div><em>🛋️</em><span>Decorate your own rooms. Tap things to add them, drag to move.</span></div><div><em>🚪</em><span>Clients knock with wishes. Tick them all off, then press Done.</span></div><div><em>⭐</em><span>Earn stars and coins to buy furniture and unlock new rooms.</span></div></div><button class="hb-btn" style="width:100%">Let's design!</button></div>`;
+function showWelcome(){const ov=hEl("div","hb-ovbg");ov.innerHTML=`<div class="hb-modal"><div class="hb-big">${ICON}</div><h2>Welcome to Dream House, ${esc(api.name())}!</h2><p>You're the newest interior designer in town.</p><div class="hb-steps"><div><em>🛋️</em><span>Decorate your own rooms. Tap things to add them, drag to move.</span></div><div><em>🚪</em><span>Clients knock with wishes. Tick them all off, then press Done.</span></div><div><em>⭐</em><span>Every room and every piece of furniture is open. Earn stars and coins from clients.</span></div></div><button class="hb-btn" style="width:100%">Let's design!</button></div>`;
  root.appendChild(ov);q$("button",ov).addEventListener("click",()=>{st.tut.intro=1;save();api.sfx("good");ov.remove();});}
 
 /* ---------- editor ---------- */
