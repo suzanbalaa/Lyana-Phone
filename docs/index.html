@@ -56,11 +56,12 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #device.framed .win{border-radius:44px}
 .win.anim{transition:transform .42s cubic-bezier(.2,.85,.25,1),border-radius .42s,opacity .3s}
 .app-root{position:absolute;inset:0;overflow:hidden}
-.homebar{position:absolute;left:0;right:0;bottom:0;height:var(--app-bottom);z-index:8000;display:none;justify-content:center;align-items:flex-end;padding-bottom:calc(var(--safe-bottom) - 2px);touch-action:none}
+.homebar{position:absolute;left:0;right:0;bottom:0;height:var(--app-bottom);z-index:8000;display:none;justify-content:center;align-items:flex-end;padding-bottom:max(2px,calc(var(--safe-bottom) - 8px));touch-action:none;cursor:pointer}
 .homebar.on{display:flex}
-.homebar i{width:136px;height:5px;border-radius:3px;background:rgba(255,255,255,.8);box-shadow:0 0 0 1px rgba(0,0,0,.15);transition:transform .2s}
-.homebar.dark i{background:rgba(0,0,0,.6)}
-.homebar:active i{transform:scaleX(1.08)}
+.homebar i{display:flex;align-items:center;gap:6px;font-style:normal;font-size:15px;font-weight:700;color:#111;background:rgba(255,255,255,.92);padding:5px 18px 5px 14px;border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.3);transition:transform .15s;margin-bottom:max(0px,calc(18px - var(--safe-bottom)))}
+.homebar i svg{width:16px;height:16px}
+.homebar.dark i{background:rgba(20,20,30,.88);color:#fff}
+.homebar:active i{transform:scale(.94)}
 .fhome{position:absolute;z-index:8600;width:54px;height:54px;border-radius:50%;display:none;place-items:center;touch-action:none;background:rgba(28,26,40,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 4px 14px rgba(0,0,0,.35),inset 0 0 0 1.5px rgba(255,255,255,.35);opacity:.72;transition:opacity .2s,transform .15s,left .25s,top .25s}
 .fhome.on{display:grid}.fhome.drag{transition:none;opacity:1}.fhome:active{opacity:1;transform:scale(.93)}
 .fhome svg{width:28px;height:28px}
@@ -165,7 +166,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     <div class="dots"><i></i></div>
     <div class="dock" id="dock"></div>
   </div>
-  <div class="homebar" id="homebar"><i></i></div>
+  <div class="homebar" id="homebar" role="button" aria-label="Home"><i><svg viewBox="0 0 28 28"><path d="M4 13.5 14 5l10 8.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 12v10.5h13V12" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>Home</i></div>
   <button class="fhome" id="fhome" aria-label="Home"><svg viewBox="0 0 28 28"><path d="M4 13.5 14 5l10 8.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 12v10.5h13V12" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><rect x="12" y="16" width="4" height="6.5" rx="1" fill="#fff"/></svg></button>
 </div>
 <script>
@@ -290,7 +291,7 @@ function openApp(id,fromEl){
   else{win.style.transform="translateY(30px) scale(.96)";win.style.opacity="0";}
   win.getBoundingClientRect();
   win.classList.add("anim");win.style.transform="none";win.style.opacity="1";win.style.borderRadius="";
-  $("#home").classList.add("away");$("#homebar").classList.add("on");$("#fhome").classList.add("on");placeHome();if(!sys.homeTip){sys.homeTip=1;saveSys();setTimeout(()=>toast("Tap the round home button to go back"),900);}
+  $("#home").classList.add("away");$("#homebar").classList.add("on");if(!sys.homeTip2){sys.homeTip2=1;saveSys();setTimeout(()=>toast("Tap Home at the bottom to go back"),900);}
 }
 function closeApp(instant){
   if(!win)return;const w=win,id=current;
@@ -311,7 +312,7 @@ function closeApp(instant){
 // When the phone hides the page (home button, app switch, lock), let the open app save everything, then put it back.
 function flushApp(){if(!current||!win)return;const id=current,a=APPS[id];const root=win.querySelector(".app-root");if(!root)return;if(cleanup){try{cleanup();}catch(e){}}cleanup=null;saveSys();root.innerHTML="";const api=makeApi(id);api.setDark(!!a.darkStatus);try{const r=a.mount(root,api);cleanup=typeof r==="function"?r:null;}catch(e){console.error(e);}}
 // home bar: tap or swipe up
-(function(){const hb=$("#homebar");let y0=null;hb.addEventListener("pointerdown",e=>{y0=e.clientY;hb.setPointerCapture(e.pointerId);});hb.addEventListener("pointerup",e=>{if(y0==null)return;const dy=y0-e.clientY;y0=null;if(dy>-10){haptic(10);closeApp();}});hb.addEventListener("pointercancel",()=>{y0=null;});})();
+(function(){const hb=$("#homebar");let y0=null;hb.addEventListener("pointerdown",e=>{y0=e.clientY;hb.setPointerCapture(e.pointerId);});hb.addEventListener("pointerup",e=>{if(y0==null)return;const dy=y0-e.clientY;y0=null;if(dy>-10){haptic(10);closeApp();}});hb.addEventListener("pointercancel",()=>{y0=null;});hb.addEventListener("click",()=>{if(win){haptic(10);closeApp();}});})();
 
 // floating home button: tap to go home, drag to move it
 function placeHome(){const f=$("#fhome");const W=device.clientWidth||390,H=device.clientHeight||844;const p=sys.fh||{side:1,y:.6};const top=Math.min(H-150,Math.max(70,p.y*H));f.style.top=top+"px";f.style.left=(p.side?W-54-10:10)+"px";}
@@ -648,6 +649,10 @@ const CSS=`
 .app-mystery .mm-press:active{transform:scale(.95)}
 /* lobby */
 .app-mystery .lb{flex:1;min-height:0;padding:calc(var(--app-top) + 6px) 16px calc(var(--app-bottom) + 14px);display:flex;flex-direction:column;gap:14px}
+.app-mystery .lb-first{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:6px;text-align:center}
+.app-mystery .lb-first p{margin:0;color:#d9cffa;font-size:16px;line-height:1.4}
+.app-mystery .lb-first .mm-btn{width:100%;min-height:60px;font-size:20px;border-radius:20px}
+.app-mystery .tip{font-size:15px;color:#ffe3a6;line-height:1.35;text-align:center;padding:2px 6px}
 .app-mystery .lb-top{display:flex;justify-content:space-between;align-items:center;min-height:44px}
 .app-mystery .lb-x{width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,.08);font-size:20px;display:grid;place-items:center}
 .app-mystery .lb-hero{position:relative;text-align:center;padding:4px 0 2px}
@@ -908,6 +913,7 @@ Phone.register({
   const $=(s,el)=>(el||root).querySelector(s);
   const $$=(s,el)=>Array.prototype.slice.call((el||root).querySelectorAll(s));
   const P=Object.assign({stars:0,solved:0,perfect:0,streak:0,lastDaily:"",hist:[],tut:false,pick:-1,fibs:0},api.store.get("prof",{}));
+  if(!P.vet&&(P.solved>0||P.stars>0||(P.hist&&P.hist.length>0)))P.vet=true; // played once: full lobby and case screen
   const saveP=()=>api.store.set("prof",P);saveP();
   const det=()=>"Detective "+api.name();
   let cur=null; // {slot, data, C}
@@ -931,8 +937,7 @@ Phone.register({
   function modal(html,btn,cb){const o=overlay("",`<div class="modal">${html}<button class="mm-btn ok">${btn||"Got it"}</button></div>`);$(".ok",o).onclick=()=>{api.sfx("tap");closeOv(o);if(cb)cb();};return o;}
 
   function tutorial(cb){
-   const o=modal(`<span class="big">🕵️</span><h3>Welcome, ${esc(det())}!</h3><p>Something silly happened in the mansion. Find out <b class="mm-gold">who</b> did it, <b class="mm-gold">where</b> and <b class="mm-gold">when</b>.</p>
-   <div class="tut"><div><i>🔍</i><span>Tap rooms on the map and search things for clues.</span></div><div><i>💬</i><span>Interview every suspect. Their alibis matter!</span></div><div><i>✅</i><span>Cross things off in Solve, then accuse.</span></div><div><i>⭐</i><span>Only one answer fits every clue. Fewer wrong guesses = more stars.</span></div></div>`,"Let's investigate!",()=>{P.tut=true;saveP();if(cb)cb();});
+   const o=modal(`<span class="big">🕵️</span><h3>Welcome, ${esc(det())}!</h3><p>Search rooms and talk to suspects to find clues.</p><p>Then work out <b class="mm-gold">who</b>, <b class="mm-gold">where</b> and <b class="mm-gold">when</b>, and accuse!</p>`,"Let's investigate!",()=>{P.tut=true;saveP();if(cb)cb();});
    return o;
   }
 
@@ -949,6 +954,7 @@ Phone.register({
    let csLine="";if(csOpen){const C=genCase(cs.seed,cs.lvl);csLine=C?`<button class="card lb-case mm-press cont"><div class="em">${C.mys.e}</div><div class="tx"><div class="k">Open case · ${LEVELS[cs.lvl].name}</div><div class="h">${esc(C.mys.t)}</div><div class="s">${esc(C.mansion)}</div></div><div class="go">›</div></button>`:"";}
    let chips="";for(let i=0;i<=rk;i++)chips+=`<button class="chip ${i===P.pick?"on":""}" data-lv="${i}">${RANK_ICON[i]} ${LEVELS[i].name}</button>`;
    const hist=P.hist.slice(0,5).map(h=>`<div><span>${h.e}</span><span>${esc(h.t)}</span><span class="st">${"⭐".repeat(h.st)}</span></div>`).join("");
+   if(!P.vet){firstLobby(dToday,csOpen);return;}
    root.innerHTML=`<div class="mm-screen"><div class="lb ui-scroll">
     <div class="lb-top"><button class="lb-x mm-press help">?</button><div style="font-size:14px;color:#c9bdf0">💎 ${api.gems.get()}</div><button class="lb-x mm-press quit">✕</button></div>
     <div class="lb-hero">${heroSvg()}<h1>Mystery Mansion</h1><p>${esc(det())}</p>
@@ -978,6 +984,24 @@ Phone.register({
    };
    if(!P.tut)later(()=>{if(!cur)tutorial();},350);
   }
+  // First visit: title and one big button. Everything else shows after the first solved case.
+  function firstLobby(dToday,csOpen){
+   const goDaily=!csOpen&&dToday&&!dToday.prog.done;
+   const label=csOpen||goDaily?"Continue your case":"Start your first case";
+   root.innerHTML=`<div class="mm-screen"><div class="lb ui-scroll">
+    <div class="lb-top"><span></span><button class="lb-x mm-press quit">✕</button></div>
+    <div class="lb-hero">${heroSvg()}<h1>Mystery Mansion</h1><p>${esc(det())}</p>
+     <i class="mote" style="left:20%;top:60%"></i><i class="mote" style="left:70%;top:50%;animation-delay:2s"></i><i class="mote" style="left:45%;top:70%;animation-delay:4s"></i></div>
+    <div class="lb-first"><p>Something silly happened. Find out who did it!</p><button class="mm-btn first">${label}</button></div>
+   </div></div>`;
+   $(".quit").onclick=()=>{api.sfx("tap");api.close();};
+   $(".first").onclick=()=>{api.sfx("open");P.tut=true;saveP();
+    if(csOpen){openCase("case");return;}
+    if(goDaily){openCase("daily");return;}
+    api.store.set("case",{seed:(Math.random()*4294967295)>>>0,lvl:0,prog:newProg()});
+    openCase("case");
+   };
+  }
 
   /* ================= CASE ================= */
   function openCase(slot){
@@ -990,12 +1014,13 @@ Phone.register({
   }
   function showIntro(){
    const C=cur.C;
-   modal(`<span class="tag">${LEVELS[C.lvl].name} case</span><span class="big" style="margin-top:10px">${C.mys.e}</span><h3>${esc(C.mys.t)}</h3><p>${esc(C.mys.what)}</p><p style="color:#c9bdf0;font-size:15px">${esc(C.mansion)} · ${C.sus.length} suspects · ${C.rooms.length} rooms<br>It happened at ${C.times[0]}${C.times.length>2?", "+C.times.slice(1,-1).join(", "):""} or ${C.times[C.times.length-1]}.</p>${C.liar?`<p class="warn">⚠️ One suspect is fibbing: the culprit! Everyone else tells the truth.</p>`:""}`,"Take the case",()=>{sting();});
+   modal(`<span class="tag">${LEVELS[C.lvl].name} case</span><span class="big" style="margin-top:10px">${C.mys.e}</span><h3>${esc(C.mys.t)}</h3><p>${esc(C.mys.what)}</p>${!P.vet?"":`<p style="color:#c9bdf0;font-size:15px">${esc(C.mansion)} · ${C.sus.length} suspects · ${C.rooms.length} rooms<br>It happened at ${C.times[0]}${C.times.length>2?", "+C.times.slice(1,-1).join(", "):""} or ${C.times[C.times.length-1]}.</p>`}${C.liar?`<p class="warn">⚠️ One suspect is fibbing: the culprit! Everyone else tells the truth.</p>`:""}`,"Take the case",()=>{sting();});
   }
   function potential(){const p=cur.data.prog;return Math.max(1,3-p.wr-Math.max(0,p.hn-1));}
   function counts(){const C=cur.C,p=cur.data.prog;const total=C.clues.length;const fd=p.fd.length;const talked=Object.keys(p.tk).length;return {total,fd,talked};}
   function renderCase(){
    const C=cur.C,p=cur.data.prog;api.setDark(false);
+   if(!P.vet&&!p.fd.length&&(tab==="note"||tab==="grid"))tab="map";
    root.innerHTML=`<div class="mm-screen"><div class="hd"><button class="ib mm-press back">‹</button><div class="tt"><b>${C.mys.e} ${esc(C.mys.t)}</b><span>${esc(C.mansion)}</span></div><button class="ib mm-press hint">💡</button></div>
     <div class="sub"></div><div class="body"></div>
     <div class="tabs">${[["map","Map"],["sus","Suspects"],["note","Notebook"],["grid","Solve"]].map(([k,l])=>`<button class="tab ${k===tab?"on":""}" data-t="${k}">${TAB_SVG[k]}<span>${l}</span></button>`).join("")}</div></div>`;
@@ -1005,9 +1030,26 @@ Phone.register({
    renderSub();renderTab();
   }
   function renderSub(){const s=$(".sub");if(!s||!cur)return;const k=counts();const p=cur.data.prog;s.innerHTML=`<span>🔍 Clues <b>${k.fd}/${k.total}</b></span><span>💬 Talked <b>${k.talked}/${cur.C.sus.length}</b></span><span>${"⭐".repeat(potential())}<span style="opacity:.3">${"⭐".repeat(3-potential())}</span></span>`;
+   stage();
    const nb=$('.tab[data-t="note"]');if(nb){const old=$(".dot",nb);if(old)old.remove();if(p.un>0){const d=document.createElement("span");d.className="dot";d.textContent=p.un;nb.appendChild(d);}}}
+  // First case only: Notebook, Solve, the counters and the hint button appear once they are useful.
+  function stage(){
+   const p=cur.data.prog,fresh=!P.vet,got=p.fd.length>0;
+   const showHint=!fresh||p.fd.length>=3||p.wr>0;
+   const s=$(".sub");if(s)s.style.display=fresh&&!got?"none":"";
+   const h=$(".hd .hint");if(h)h.style.visibility=showHint?"":"hidden";
+   const tb=$(".tabs");if(tb){const hide=fresh&&!got;$$('.tab[data-t="note"],.tab[data-t="grid"]',tb).forEach(b=>b.style.display=hide?"none":"");tb.style.gridTemplateColumns=hide?"repeat(2,1fr)":"";}
+   if(fresh&&showHint&&!p.seen.hint){p.seen.hint=1;saveCur();later(()=>{if(cur)api.toast("Stuck? Tap 💡 for a hint.");},1200);}
+  }
+  function tipLine(){
+   const p=cur.data.prog;if(P.vet)return "";
+   if(!p.fd.length)return `<div class="tip">👆 Tap a room to search it.</div>`;
+   if(!p.seen.solve)return `<div class="tip">📓 Clues go in your Notebook. Know the answer? Go to ⚖️ Solve to accuse.</div>`;
+   return "";
+  }
   function renderTab(){
    const b=$(".body");if(!b)return;b.innerHTML="";
+   if(tab==="grid"&&!cur.data.prog.seen.solve){cur.data.prog.seen.solve=1;saveCur();}
    if(tab==="note"&&cur.data.prog.un){cur.data.prog.un=0;saveCur();renderSub();}
    const pane=document.createElement("div");pane.className="pane";b.appendChild(pane);
    ({map:tabMap,sus:tabSus,note:tabNote,grid:tabGrid})[tab](pane);
@@ -1024,7 +1066,8 @@ Phone.register({
   /* ----- map ----- */
   function tabMap(pane){
    const C=cur.C,p=cur.data.prog;
-   let h=`<button class="intro mm-press"><span class="e">${C.mys.e}</span><span>${esc(C.mys.what)}</span></button><div class="house"><div class="roof">${roofSvg()}</div><div class="floors">`;
+   const tip=tipLine();
+   let h=`${tip||`<button class="intro mm-press"><span class="e">${C.mys.e}</span><span>${esc(C.mys.what)}</span></button>`}<div class="house"><div class="roof">${roofSvg()}</div><div class="floors">`;
    for(let f=0;f<C.floors.length;f++){
     h+=`<div class="fl">${C.floors[f]}</div><div class="fr">`;
     for(let c=0;c<3;c++){const ix=C.cells[f*3+c];
@@ -1037,7 +1080,7 @@ Phone.register({
    }
    h+=`</div><div class="wings"><span>West</span><span>Middle</span><span>East</span></div></div>`;
    pane.innerHTML=h;
-   $(".intro",pane).onclick=()=>{api.sfx("tap");showIntro();};
+   if($(".intro",pane))$(".intro",pane).onclick=()=>{api.sfx("tap");showIntro();};
    $$(".rm",pane).forEach(b=>b.onclick=()=>{api.sfx("whoosh");openRoom(+b.dataset.r);});
   }
   function openRoom(ix){
@@ -1198,7 +1241,7 @@ Phone.register({
   let lastReward=null;
   function finish(){
    const C=cur.C,p=cur.data.prog;const before=rankOf(P.stars);
-   P.stars+=p.st;P.solved++;if(p.st===3&&p.hn===0)P.perfect++;
+   P.stars+=p.st;P.solved++;P.vet=true;if(p.st===3&&p.hn===0)P.perfect++;
    let gems=p.st+(p.st===3&&p.hn===0?1:0);
    if(cur.slot==="daily"){gems+=2;const td=todayStr();if(P.lastDaily!==td){P.streak=P.lastDaily===yesterdayStr()?P.streak+1:1;P.lastDaily=td;}}
    if(C.liar)P.fibs++;
@@ -1706,6 +1749,11 @@ const CSS = `
 .app-agent .qsym{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-family:var(--mono);font-size:22px;color:var(--c);padding:12px;border:1px solid rgba(40,232,255,.3);border-radius:12px;margin-top:10px}
 .app-agent .foot{flex:none;padding:10px 16px var(--app-bottom)}
 .app-agent .foot .nb{width:100%}
+.app-agent .first{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+.app-agent .first .say1{font-size:16px;line-height:1.4;color:#eafff3;max-width:300px}
+.app-agent .first .startb{width:min(100%,320px);min-height:96px;border-radius:22px;font-size:20px;flex-direction:column;gap:4px}
+.app-agent .first .startb span{font-size:14px;font-weight:700;letter-spacing:.04em;opacity:.8}
+.app-agent .ob .lnk{background:none;border:0;color:var(--c);font-size:15px;min-height:44px;padding:0 10px;text-decoration:underline}
 .app-agent .lockico{font-size:56px;text-align:center;animation:ag-star .7s both}
 `;
 
@@ -1759,6 +1807,7 @@ function mountAgent(root, api) {
   const chOpen = i => i === 0 || chDone(i - 1);
   const learned = () => CH.filter((c, i) => prog(i).ls).map(c => c.ci);
   const rankIdx = () => { let k = 0; RANKS.forEach((r, i) => { if (S.xp >= r[1]) k = i; }); return k; };
+  const played = () => !!(S.p1 || S.stats.m > 0 || S.boss || CH.some((c, i) => S.prog[i] && S.prog[i].m.some(x => x > 0)));
   const starsHtml = n => { let s = ""; for (let i = 0; i < 3; i++) s += i < n ? "★" : '<span class="off">★</span>'; return s; };
 
   /* sound */
@@ -1817,19 +1866,32 @@ function mountAgent(root, api) {
     let cand = genCode();
     const ob = el("div", "ob ui-scroll"); v.appendChild(ob);
     ob.innerHTML = '<div class="incoming">● INCOMING TRANSMISSION</div>';
-    const d = dirBlock("Hello, {N}. I'm the Director. Cookie crime is out of control, and the Secret Agent Academy needs a brilliant new codebreaker. That's you. First, every agent needs a codename.", () => box.classList.remove("hide"));
-    ob.appendChild(d);
-    const box = el("div", "card fade hide", '<h4>YOUR CODENAME</h4><div class="big"></div><div class="row" style="margin:14px 0 12px"></div>');
+    ob.appendChild(dirBlock("Hello, {N}. I'm the Director. Cookie thieves stole our recipe book. Help us crack their codes!"));
+    const box = el("div", "card fade", '<h4>YOUR CODENAME</h4><div class="big"></div><div style="height:14px"></div>');
     const big = $(".big", box); const upd = () => { big.textContent = cand.toUpperCase(); };
-    const r = $(".row", box);
-    r.appendChild(btn("nb alt sm", "🎲 Shuffle", () => { cand = genCode(); upd(); big.classList.remove("fade"); void big.offsetWidth; big.classList.add("fade"); }));
-    r.appendChild(btn("nb alt sm", "✏️ My own", async () => { const n = await api.input("Your codename", "e.g. Velvet Comet", cand, 18); if (dead) return; if (n) { cand = n.replace(/[^A-Za-z0-9 '\-]/g, "").slice(0, 18) || cand; upd(); } }));
-    const ok = btn("nb", "THAT'S ME", () => { S.code = cand.replace(/\b\w/g, c => c.toUpperCase()); S.onb = true; save(); api.sfx("unlock"); api.confetti(40); api.banner("Welcome, Agent " + S.code + "!"); go(vHQ); });
-    ok.style.width = "100%"; box.appendChild(ok); ob.appendChild(box); upd();
+    const ok = btn("nb", "THAT'S ME ›", () => { S.code = cand.replace(/\b\w/g, c => c.toUpperCase()); S.onb = true; save(); api.sfx("unlock"); api.confetti(40); api.banner("Welcome, Agent " + S.code + "!"); go(vHQ); });
+    ok.style.width = "100%"; box.appendChild(ok);
+    const r = el("div", "row"); r.style.marginTop = "6px"; r.style.justifyContent = "center";
+    r.appendChild(btn("lnk", "Pick another", () => { cand = genCode(); upd(); big.classList.remove("fade"); void big.offsetWidth; big.classList.add("fade"); }));
+    r.appendChild(btn("lnk", "Type my own", async () => { const n = await api.input("Your codename", "e.g. Velvet Comet", cand, 18); if (dead) return; if (n) { cand = n.replace(/[^A-Za-z0-9 '\-]/g, "").slice(0, 18) || cand; upd(); } }));
+    box.appendChild(r); ob.appendChild(box); upd();
   }
 
   /* ===== HQ ===== */
+  function vFirst(v) {
+    header(v, "AGENT " + S.code.toUpperCase(), "Secret Agent Academy", null, [el("div", "logo", "S·A·A")]);
+    const bd = el("div", "bd first"); v.appendChild(bd);
+    const t = el("div", "say1"); t.textContent = "A note was left at the cookie vault. It's in code!"; bd.appendChild(t);
+    const b = btn("nb startb", "START MISSION 1 ›<span>Backwards writing</span>", () => {
+      api.sfx("whoosh");
+      if (!prog(0).ls) { prog(0).ls = true; S.xp += 10; save(); }
+      startCh(0, 0);
+    }, true);
+    bd.appendChild(b);
+  }
   function vHQ(v) {
+    if (!played()) { vFirst(v); return; }
+    if (S.p1 && !S.rev) { S.rev = true; S.tut = true; save(); later(() => api.toast("New: Gadgets, Dossier and Daily intercept are open!"), 500); }
     const rk = rankIdx(), nx = RANKS[rk + 1];
     const h = header(v, "AGENT " + S.code.toUpperCase(), RANKS[rk][0] + " · " + S.xp + " XP" + (nx ? " / " + nx[1] : ""), null, [el("div", "logo", "S·A·A")]);
     const bar = el("div", "xpb", "<i></i>"); $(".ttl", h).appendChild(bar);
@@ -1843,7 +1905,7 @@ function mountAgent(root, api) {
   }
   function missions(bd) {
     if (!S.tut) {
-      const t = el("div", "card cy fade", "<h4>HOW IT WORKS</h4><p>Crack secret codes to win back the 10 stolen pages of the World's Best Cookie Book. Each chapter: a 20-second lesson, then 3 missions. Start with Chapter 1!</p>");
+      const t = el("div", "card cy fade", "<h4>HOW IT WORKS</h4><p>Win back 10 stolen cookie-book pages. Each chapter: a quick lesson, then 3 missions.</p>");
       t.appendChild(btn("nb alt sm", "Got it", () => { S.tut = true; save(); t.remove(); })); $(".nb", t).style.marginTop = "10px"; bd.appendChild(t);
     }
     // daily
@@ -2112,12 +2174,12 @@ function mountAgent(root, api) {
     const ft = el("div", "foot"); v.appendChild(ft);
     const b = btn("nb", "ACCEPT MISSION ›", () => { api.sfx("whoosh"); a.go(); }, true); b.style.opacity = ".4"; ft.appendChild(b);
     c.appendChild(dirBlock(a.text, () => { b.style.opacity = "1"; }));
-    const R = S.run; if (R) { const info = el("div", "card", "<h4>INTEL</h4><p></p>"); $("p", info).textContent = keyLine(R) + " · par time " + fmtT(R.par * 1000) + " for the speed bonus."; bd.appendChild(info); }
+    const R = S.run; if (R && played()) { const info = el("div", "card", "<h4>INTEL</h4><p></p>"); $("p", info).textContent = keyLine(R) + " · par time " + fmtT(R.par * 1000) + " for the speed bonus."; bd.appendChild(info); }
   }
   function startCh(i, mi) {
     const c = CH[i]; const ci = c.ci === "morse" && mi === 2 ? "morsekey" : c.ci;
     startRun(makeSpec(ci, mi + 1), { type: "ch", ch: i, mi });
-    go(vBrief, { title: "MISSION " + (i + 1) + "." + (mi + 1), sub: c.t, text: c.br[mi], go: playRun, back: () => go(vChapter, i) });
+    go(vBrief, { title: "MISSION " + (i + 1) + "." + (mi + 1), sub: c.t, text: c.br[mi], go: playRun, back: () => played() ? go(vChapter, i) : go(vHQ) });
   }
   function startDaily() {
     const dk = dayKey(); const r = mulberry(hashStr("agent-" + dk));
@@ -2142,13 +2204,14 @@ function mountAgent(root, api) {
   function loadStage(R) { const sp = R.stages[R.stage];["cipher", "opt", "plain", "ct", "par", "lvl", "lg"].forEach(k => R[k] = sp[k]); R.f = {}; R.lk = {}; R.mk = {}; R.pos = 0; R.wsh = 0; R.kwg = ""; }
   const parOf = R => R.type === "boss" ? R.bpar : R.par;
   function runTitle(R) { return R.type === "ch" ? "MISSION " + (R.ch + 1) + "." + (R.mi + 1) : R.type === "daily" ? "DAILY INTERCEPT" : R.type === "ops" ? "FIELD OP" : "VAULT LOCK " + (R.stage + 1) + "/3"; }
-  function leaveRun() { api.confirm("Abort mission?", "This message will be lost. You can start the mission again anytime.", "Abort", "Keep going").then(y => { if (!y || dead) return; const R = S.run; S.run = null; save(); if (R && R.type === "ch") go(vChapter, R.ch); else go(vHQ); }); }
+  function leaveRun() { api.confirm("Abort mission?", "This message will be lost. You can start the mission again anytime.", "Abort", "Keep going").then(y => { if (!y || dead) return; const R = S.run; S.run = null; save(); if (R && R.type === "ch" && played()) go(vChapter, R.ch); else go(vHQ); }); }
   function missionHeader(v, R, onHint) {
     const tm = el("div", "tm", "0:00"); const hb = btn("hintb", "💡", onHint, true);
     const h = header(v, runTitle(R), keyLine(R), null, [tm, hb]);
     h.insertBefore(btn("ib", "✕", leaveRun), h.firstChild);
     const upHint = () => { hb.innerHTML = "💡 " + Math.max(1, 3 - R.h) + "★"; };
     let last = Date.now(); const tick = () => { const now = Date.now(); if (!R.solved) R.el += Math.min(Math.max(0, now - last), 2000); last = now; tm.textContent = fmtT(R.el); tm.classList.toggle("over", R.el / 1000 > parOf(R)); };
+    if (!played()) tm.classList.add("hide");
     tick(); upHint(); every(() => { tick(); save(); }, 1000);
     return { upHint, tick };
   }
@@ -2157,6 +2220,7 @@ function mountAgent(root, api) {
     const seg = $(".seg", bp), pane = $(".pane", bp); let cur = "k";
     const b1 = btn("on", k1 || "⌨ Keys", () => sw("k")), b2 = btn("", k2 || "🛠 Tool", () => sw("t")); seg.appendChild(b1); seg.appendChild(b2);
     function sw(k) { if (cur === k && pane.childNodes.length) return; cur = k; b1.classList.toggle("on", k === "k"); b2.classList.toggle("on", k === "t"); pane.scrollTop = 0; (k === "k" ? keysFn : toolFn)(pane); }
+    if (!played()) seg.classList.add("hide");
     keysFn(pane); return { sw };
   }
 
@@ -2179,7 +2243,7 @@ function mountAgent(root, api) {
       ip.appendChild(pr);
     }
     const cells = el("div", "cells"); ip.appendChild(cells);
-    const msgE = el("div", "msg", sub ? "Tap a box, then type. Same symbol = same letter!" : "Type your answer in order."); ip.appendChild(msgE);
+    const msgE = el("div", "msg", !played() ? "Read it from the end, and type it in. Stuck? Tap 💡" : sub ? "Tap a box, then type. Same symbol = same letter!" : "Type your answer in order."); ip.appendChild(msgE);
     const msg = (t, c) => { msgE.textContent = t; msgE.className = "msg" + (c ? " " + c : ""); };
     const symHtml = i => ci === "pigpen" ? ppSvg(P[i], 22) : ci === "morse" ? pretty(symA[i]) : esc(symA[i]);
     function render() {
@@ -2353,7 +2417,7 @@ function mountAgent(root, api) {
   function finish(R) {
     const stars = Math.max(1, 3 - R.h), secs = Math.round(R.el / 1000), par = parOf(R), speed = secs <= par;
     const res = { stars, secs, par, speed, h: R.h, gems: 0, xp: 0, plain: R.cipher === "logic" || R.type === "boss" ? null : R.plain, type: R.type, ch: R.ch, mi: R.mi, R };
-    S.stats.m++; if (speed) S.stats.sp++; if (!R.h) S.stats.cl++; S.stats.l += lettersOf(R.plain);
+    S.p1 = true; S.stats.m++; if (speed) S.stats.sp++; if (!R.h) S.stats.cl++; S.stats.l += lettersOf(R.plain);
     const r0 = rankIdx();
     if (R.type === "ch") {
       const pr = prog(R.ch), prev = pr.m[R.mi] || 0; res.first = !prev;
@@ -3044,6 +3108,10 @@ ${R} .daily .tx b{display:block;font-size:17px}
 ${R} .daily .tx span{font-size:14px;opacity:.9}
 ${R} .daily::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:rwShine 3.6s infinite}
 @keyframes rwShine{0%,60%{left:-60%}100%{left:130%}}
+${R} .daily.first{min-height:84px}
+${R} .daily.first .tx b{font-size:22px}
+${R} .stage .hint{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);text-align:center;font-size:14px;font-weight:700;color:#fff;background:rgba(20,18,22,.82);border-radius:14px;padding:7px 12px;pointer-events:none;animation:rwPop 1.6s 2}
+${R} .tab.more{background:#fdf0f4;border-color:#f7c3cf;color:#c81d7e}
 ${R} .lvl{padding:10px 18px 4px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;flex-shrink:0}
 ${R} .lvl .bar{flex:1;height:7px;border-radius:4px;background:#eadfcf;overflow:hidden}
 ${R} .lvl .bar i{display:block;height:100%;background:linear-gradient(90deg,#d4a537,#ff2e88);border-radius:4px}
@@ -3231,6 +3299,10 @@ Phone.register({
     let looks = api.store.get("looks", []); if (!Array.isArray(looks)) looks = [];
     let ctx = Object.assign({ scr: "home", mode: "daily", th: dailyIdx(), edit: null, tab: "top" }, api.store.get("ctx", {}) || {});
     const save = () => api.store.set("st", st), saveCur = () => api.store.set("cur", cur), saveLooks = () => api.store.set("looks", looks), saveCtx = () => api.store.set("ctx", ctx);
+    if (!st.p1 && (st.shows || st.life || looks.length || (st.days && st.days.length))) st.p1 = 1; // returning players keep everything
+    let moreTabs = !!st.p1, justP1 = false;
+    const BASIC = ["hair", "top", "bottom", "dress", "shoes"];
+    if (!st.p1 && !BASIC.includes(ctx.tab)) ctx.tab = "top";
     save(); saveCtx(); saveCur();
     const undo = [];
     const unl = () => true; // everything is open (Suzan asked to remove the locks)
@@ -3262,6 +3334,15 @@ Phone.register({
       const s = screen("home"), dt = THEMES[dailyIdx()], done = st.days.includes(today), lv = levelOf(st.life), nx = LEVELS[lv + 1];
       const iss = Math.max(1, Math.floor((Date.now() - st.first) / 864e5) + 1), best = st.dbest[today];
       const mon = new Date().toLocaleString("en", { month: "long" });
+      if (!st.p1) {
+        s.innerHTML = `<div class="mast"><h1 class="serif">RUNWAY</h1><div class="iss"><span>Issue No. ${iss}</span><b>${esc(mon)}</b></div></div>
+      <div class="cover"><div class="cm">${renderModel(cur)}</div><div class="lines">
+        <div class="k">Designer of the day</div><div class="big serif">${esc(api.name())}</div><div class="rule"></div>
+        <div class="k">Today's theme</div><div class="sm">${dt.e} ${esc(dt.n)}</div></div></div>
+      <div class="hm-b"><button class="daily first"><span class="em">${dt.e}</span><span class="tx"><b>Start designing</b><span>Dress your model for the runway</span></span><span style="font-size:22px">›</span></button></div><div class="pad"></div>`;
+        $(".daily", s).onclick = () => { api.sfx("good"); st.tut = 1; save(); ctx.mode = "daily"; ctx.th = dailyIdx(); ctx.edit = null; studio(); };
+        return;
+      }
       s.innerHTML = `<div class="mast"><h1 class="serif">RUNWAY</h1><div class="iss"><span>Issue No. ${iss}</span><b>${esc(mon)}</b></div></div>
       <div class="cover"><div class="cm">${renderModel(cur)}</div><div class="lines">
         <div class="k">Designer of the day</div><div class="big serif">${esc(api.name())}</div><div class="rule"></div>
@@ -3276,12 +3357,12 @@ Phone.register({
       $(".th", s).onclick = () => { api.sfx("tap"); themeList(); };
       $(".fr", s).onclick = () => { api.sfx("tap"); ctx.mode = "free"; ctx.edit = null; studio(); };
       $(".lb", s).onclick = () => { api.sfx("tap"); lookbook(); };
-      if (!st.tut) tutorial();
+      if (justP1) { justP1 = false; later(() => api.toast("New: Themes, Free Design and your Lookbook"), 500); }
+      else if (!st.tut) tutorial();
     }
     function tutorial() {
       const o = overlay(`<div class="k">Welcome to the studio</div><h2 class="serif">Hello, designer ${esc(api.name())}!</h2>
-        <div class="steps"><div><b>1</b>Dress your model: clothes, colours, patterns.</div><div><b>2</b>Hit the runway and strike a pose.</div><div><b>3</b>Three judges score your look out of 30.</div><div><b>✦</b>Every piece, pattern and hairstyle is yours to try.</div></div>
-        <p>Tip: the judges love looks that match the theme, colours that go together, and a finished look with shoes and accessories.</p>
+        <p>Dress your model, then walk the runway.</p><p>Three judges score your look out of 30.</p>
         <div class="acts"><button class="rb pink go">Let's design</button></div>`);
       $(".go", o.card).onclick = () => { api.sfx("good"); st.tut = 1; save(); o.close(); };
     }
@@ -3316,12 +3397,13 @@ Phone.register({
       ctx.scr = "studio"; saveCtx(); api.setDark(true);
       const th = theme(), s = screen("studio");
       const editing = ctx.edit && looks.find(l => l.id === ctx.edit);
-      s.innerHTML = `<div class="hd"><button class="ib bk">${IC.back}</button><button class="tt ti">${th ? th.e + " " + esc(th.n) + `<small>${ctx.mode === "daily" ? "Daily · tap for brief" : "Challenge · tap for brief"}</small>` : `Free Design<small>${editing ? "Editing: " + esc(editing.n) : "No judges, just style"}</small>`}</button><button class="ib sv">${IC.heart}</button><button class="rb pink go" style="padding:0 14px">${th ? "Runway ▸" : "Walk ▸"}</button></div>
-      <div class="stage"><div class="mdl"></div>${th ? `<div class="mood"><b>WANTED</b>${th.tags.map(x => `<span>${TAGW[x]}</span>`).join("")}</div>` : ""}<button class="ib un" style="left:10px">${IC.undo}</button><button class="ib dc" style="right:10px">${IC.dice}</button></div>
+      s.innerHTML = `<div class="hd"><button class="ib bk">${IC.back}</button><button class="tt ti">${th ? th.e + " " + esc(th.n) + `<small>${ctx.mode === "daily" ? "Daily · tap for brief" : "Challenge · tap for brief"}</small>` : `Free Design<small>${editing ? "Editing: " + esc(editing.n) : "No judges, just style"}</small>`}</button>${st.p1 ? `<button class="ib sv">${IC.heart}</button>` : ""}<button class="rb pink go" style="padding:0 14px">${th ? "Runway ▸" : "Walk ▸"}</button></div>
+      <div class="stage"><div class="mdl"></div>${th ? `<div class="mood"><b>WANTED</b>${th.tags.map(x => `<span>${TAGW[x]}</span>`).join("")}</div>` : ""}<button class="ib un" style="left:10px">${IC.undo}</button><button class="ib dc" style="right:10px">${IC.dice}</button>${st.p1 ? "" : `<div class="hint">Tap clothes to dress your model, then tap ${th ? "Runway" : "Walk"} ▸</div>`}</div>
       <div class="hs tabs"></div><div class="lbl"><span class="ln"></span><span class="sp"></span></div><div class="hs items"></div><div class="hs cols"></div><div class="hs pats"></div><div class="pad"></div>`;
       const mdl = $(".mdl", s), tabs = $(".tabs", s), items = $(".items", s), cols = $(".cols", s), pats = $(".pats", s);
       const drawModel = (pop) => { mdl.innerHTML = renderModel(cur); if (pop) { mdl.classList.remove("pop"); void mdl.offsetWidth; mdl.classList.add("pop"); } };
-      TABS.forEach(([k, n]) => { const b = h("button", "tab" + (ctx.tab === k ? " on" : ""), n); b.dataset.k = k; b.onclick = () => { api.sfx("tap"); ctx.tab = k; saveCtx(); $$(".tab", tabs).forEach(x => x.classList.toggle("on", x === b)); rows(true); }; tabs.appendChild(b); });
+      TABS.forEach(([k, n]) => { const b = h("button", "tab" + (ctx.tab === k ? " on" : ""), n); if (!moreTabs && !BASIC.includes(k)) b.style.display = "none"; b.dataset.k = k; b.onclick = () => { api.sfx("tap"); ctx.tab = k; saveCtx(); $$(".tab", tabs).forEach(x => x.classList.toggle("on", x === b)); rows(true); }; tabs.appendChild(b); });
+      if (!moreTabs) { const mb = h("button", "tab more", "More ›"); mb.onclick = () => { api.sfx("pop"); moreTabs = true; $$(".tab", tabs).forEach(x => x.style.display = ""); mb.remove(); api.toast("Model, jackets, bags, hats and more"); }; tabs.appendChild(mb); }
       const label = (t) => { $(".ln", s).textContent = t; $(".sp", s).textContent = "✦ " + st.sp; };
       const stage = $(".stage", s);
       function sparkle() { for (let i = 0; i < 6; i++) { const e = h("div", "spk", `<svg viewBox="0 0 16 16"><polygon points="${starPts(8, 8, 8, 2.6)}" fill="${i % 2 ? "#d4a537" : "#ff2e88"}"/></svg>`); e.style.left = (35 + Math.random() * 30) + "%"; e.style.top = (15 + Math.random() * 65) + "%"; e.style.animationDelay = (i * .04) + "s"; stage.appendChild(e); later(() => e.remove(), 900); } }
@@ -3367,7 +3449,7 @@ Phone.register({
       $(".ti", s).onclick = () => { api.sfx("tap"); if (th) themeCard(ctx.mode === "daily" ? dailyIdx() : ctx.th, ctx.mode === "daily", true); };
       $(".un", s).onclick = () => { if (!undo.length) { api.sfx("bad"); api.toast("Nothing to undo"); return; } api.sfx("whoosh"); cur = JSON.parse(undo.pop()); changed(); };
       $(".dc", s).onclick = () => { api.sfx("whoosh"); api.haptic(10); pushUndo(); surprise(); changed(); api.toast("Stylist's pick!"); };
-      $(".sv", s).onclick = () => { api.sfx("tap"); saveLook(null, null); };
+      if ($(".sv", s)) $(".sv", s).onclick = () => { api.sfx("tap"); saveLook(null, null); };
       $(".go", s).onclick = () => { api.sfx("whoosh"); runway(); };
     }
     function surprise() {
@@ -3509,7 +3591,7 @@ Phone.register({
         const daily = ctx.mode === "daily", firstDaily = daily && !st.days.includes(today), prev = st.best[th.id] || 0;
         const lvBefore = levelOf(st.life);
         let spg = tt * 2; if (firstDaily) spg *= 2;
-        st.sp += spg; st.life += spg; st.shows++; st.schemes[res.scheme] = 1;
+        st.sp += spg; st.life += spg; st.shows++; st.schemes[res.scheme] = 1; if (!st.p1) { st.p1 = 1; justP1 = true; moreTabs = true; }
         if (tt > prev) st.best[th.id] = tt;
         if (tt >= 20 && !st.done.includes(th.id)) st.done.push(th.id);
         if (daily) { if (!st.days.includes(today)) st.days.push(today); st.dbest[today] = Math.max(st.dbest[today] || 0, tt); }
@@ -3916,12 +3998,12 @@ function genClient(id,s,force){const rn=rng(id*7919+13);const pk=a=>a[Math.floor
  let vip=false;const vd=dayStr();if(!force&&s.vipDay!==vd){vip=true;s.vipDay=vd;}
  return {id,p:pi,room,reqs,adj:force?force.adj:pk(P0.adj),vip};}
 function fresh(){const owned={};LIST.forEach(c=>{if(!c.$)owned[c.id]=1;});const pats={},floors={};Object.keys(PATS).forEach(k=>{if(!PATS[k].$)pats[k]=1;});Object.keys(FLOORS).forEach(k=>{if(!FLOORS[k].$)floors[k]=1;});
- const s={v:1,coins:150,xp:0,lvl:1,owned,pats,floors,unlocked:["bedroom","living","kitchen"],rooms:{},clients:[],cc:1000+Math.floor(Math.random()*90000),last:Date.now(),seen:0,project:null,stats:{served:0,perfect:0,photos:0,tours:0},hist:[],tut:{},dayTour:"",vipDay:""};
+ const s={v:1,coins:150,xp:0,lvl:1,owned,pats,floors,unlocked:["bedroom","living","kitchen"],rooms:{},clients:[],cc:1000+Math.floor(Math.random()*90000),last:Date.now(),seen:0,project:null,stats:{served:0,perfect:0,photos:0,tours:0},hist:[],tut:{nw:1},dayTour:"",vipDay:""};
  s.unlocked.forEach(k=>s.rooms[k]=defRoom(k));
  s.clients.push(genClient(++s.cc,s,{p:0,room:"bedroom",adj:"cosy reading",reqs:[{t:"tag",g:"bed",n:1},{t:"tag",g:"light",n:1}]}));
  s.clients.push(genClient(++s.cc,s));return s;}
 function load(a){let s=null;try{s=a.store.get("s",null);}catch(e){s=null;}if(!s||s.v!==1||!Array.isArray(s.unlocked))s=fresh();
- s.stats=Object.assign({served:0,perfect:0,photos:0,tours:0},s.stats||{});s.tut=s.tut||{};s.hist=s.hist||[];s.clients=(s.clients||[]).filter(c=>c&&PERS[c.p]&&ROOMS[c.room]);s.owned=s.owned||{};s.pats=s.pats||{};s.floors=s.floors||{};s.rooms=s.rooms||{};
+ s.stats=Object.assign({served:0,perfect:0,photos:0,tours:0},s.stats||{});s.tut=s.tut||{};if(!s.tut.nw||s.stats.served>0)s.tut.once=1;s.hist=s.hist||[];s.clients=(s.clients||[]).filter(c=>c&&PERS[c.p]&&ROOMS[c.room]);s.owned=s.owned||{};s.pats=s.pats||{};s.floors=s.floors||{};s.rooms=s.rooms||{};
  LIST.forEach(c=>{s.owned[c.id]=1;});Object.keys(PATS).forEach(k=>{s.pats[k]=1;});Object.keys(FLOORS).forEach(k=>{s.floors[k]=1;});ROOM_ORDER.forEach(k=>{if(!s.unlocked.includes(k))s.unlocked.push(k);});const fix=cf=>{if(!cf||!Array.isArray(cf.items))return;cf.items=cf.items.filter(it=>it&&CAT[it.k]);cf.items.forEach(it=>{const w=CAT[it.k].w;it.x=Math.max(0,Math.min(COLS-w,+it.x||0));if(CAT[it.k].p!=="w")it.r=Math.max(0,Math.min(ROWS-1,+it.r||0));});};Object.keys(s.rooms).forEach(k=>fix(s.rooms[k]));if(s.project)fix(s.project.cfg);s.unlocked=s.unlocked.filter(k=>ROOMS[k]);s.unlocked.forEach(k=>{if(!s.rooms[k])s.rooms[k]=defRoom(k);});
  if(s.project&&(!s.project.client||!PERS[s.project.client.p]||!s.project.cfg))s.project=null;if(typeof s.coins!=="number")s.coins=150;if(!s.lvl)s.lvl=1;return s;}
 function refill(s){let ch=false;const now=Date.now();if(!s.last||s.last>now)s.last=now;if(s.clients.length>=3){s.last=now;return false;}
@@ -3972,6 +4054,13 @@ const CSS=`
 .app-house .hb-tab svg{width:25px;height:25px}
 .app-house .hb-tab.on{color:#e8628f}
 .app-house .hb-dot{position:absolute;top:2px;left:calc(50% + 6px);min-width:20px;height:20px;border-radius:10px;background:#ff5f7e;color:#fff;font-size:14px;font-weight:800;display:grid;place-items:center;padding:0 5px;animation:hbPopIn .4s}
+.app-house .hb-first{display:flex;flex-direction:column;justify-content:center;min-height:100%;padding-bottom:var(--app-bottom)}
+.app-house .hb-first .hb-fh{font-size:24px;font-weight:800;color:#4a3552;text-align:center;margin:0 6px 4px;letter-spacing:-.3px}
+.app-house .hb-first .hb-fs{font-size:16px;color:#8f6f8c;text-align:center;margin:0 10px 16px;line-height:1.35}
+.app-house .hb-first .hb-card{padding:18px}
+.app-house .hb-first .hb-ask{font-size:16px}
+.app-house .hb-big1{width:100%;min-height:58px;font-size:19px;border-radius:20px;margin-top:4px}
+.app-house .hb-hint{position:absolute;left:50%;top:8px;transform:translateX(-50%);max-width:calc(100% - 24px);background:rgba(74,53,82,.86);color:#fff;font-size:15px;font-weight:700;line-height:1.3;border-radius:14px;padding:8px 14px;text-align:center;pointer-events:none;z-index:3;animation:hbPopIn .45s}
 .app-house .hb-card{background:#fff;border-radius:22px;padding:14px;box-shadow:0 6px 18px rgba(190,130,170,.14);margin-bottom:12px;animation:hbRise .4s backwards}
 .app-house .hb-h{font-size:17px;font-weight:800;color:#4a3552;margin:6px 4px 10px;display:flex;justify-content:space-between;align-items:baseline}
 .app-house .hb-h small{font-size:14px;color:#b0879f;font-weight:650}
@@ -4214,13 +4303,15 @@ function addXP(n){st.xp+=n;let up=false;while(st.xp>=need(st.lvl+1)){st.lvl++;up
 function checkItems(){const n=ownedCount();if(n>=40)api.achieve("items40","Collector","Own 40 catalog items");if(n>=LIST.length)api.achieve("itemsall","Complete Catalog","Own every item in the catalog");}
 function checkRooms(){if(st.unlocked.length>=4)api.achieve("room4","Growing Home","Unlock a 4th room");if(st.unlocked.length>=7)api.achieve("rooms7","Dream Estate","Unlock all 7 rooms");}
 
+const isNew=()=>!!(st&&!st.tut.once);
+function markPlayed(){if(st.tut.once)return;st.tut.once=1;st.tut.intro=1;st.tut.reveal=1;save();}
 function mount(rootEl,API){
  api=API;root=rootEl;alive=true;T=new Set();RAF=new Set();ed=null;
  if(!cssDone){const s=document.createElement("style");s.textContent=CSS;document.head.appendChild(s);cssDone=true;}
  st=load(api);refill(st);try{album=api.store.get("album",[]);if(!Array.isArray(album))album=[];}catch(e){album=[];}save();
  tab=st.project?"clients":(st.clients.length&&!st.tut.intro?"clients":"house");
  const rs=st.tut.resume;if(rs==="client"&&st.project)openEditor("client");else if(rs&&ROOMS[rs]&&st.unlocked.includes(rs))openEditor("home",rs);else showMain(tab);
- if(!st.tut.intro)showWelcome();
+ if(isNew()){st.tut.intro=1;st.tut.ed=1;}else if(!st.tut.intro)showWelcome();
  tickIv=setInterval(tick,1000);
  return ()=>{alive=false;tourTok++;clearInterval(tickIv);T.forEach(clearTimeout);T.clear();RAF.forEach(cancelAnimationFrame);RAF.clear();st.tut.resume=ed?(ed.mode==="client"?"client":ed.key):0;save();try{const u=unseen(st);if(u)api.badge(u);}catch(e){}};
 }
@@ -4229,16 +4320,21 @@ function tick(){if(!alive||!st)return;const before=st.clients.length;if(refill(s
 
 /* ---------- main screen ---------- */
 function showMain(t){ed=null;tab=t||tab;api.setDark(true);
+ if(isNew()&&!st.project&&!st.clients.length)markPlayed();
+ if(isNew()){root.innerHTML=`<div class="hb-scr"><div class="hb-blob" style="width:220px;height:220px;background:#ffd0e0;left:-60px;top:80px"></div><div class="hb-blob" style="width:200px;height:200px;background:#e2d6ff;right:-70px;top:340px;animation-delay:-6s"></div>
+ <div class="hb-hd"><div class="hb-logo">${ICON}</div><div class="hb-ttl"><b>Dream House</b><small>Designer ${esc(api.name())}</small></div></div><div class="hb-body ui-scroll"></div></div>`;
+  root.firstChild.addEventListener("click",onMainClick);renderTab();return;}
+ const rv=st.tut.reveal===1;if(rv){st.tut.reveal=2;save();}
  root.innerHTML=`<div class="hb-scr"><div class="hb-blob" style="width:220px;height:220px;background:#ffd0e0;left:-60px;top:80px"></div><div class="hb-blob" style="width:200px;height:200px;background:#e2d6ff;right:-70px;top:340px;animation-delay:-6s"></div>
  <div class="hb-hd"><div class="hb-logo">${ICON}</div><div class="hb-ttl"><b>Dream House</b><small></small></div><div class="hb-coin"></div></div>
  <div class="hb-xp"><i></i></div><div class="hb-body ui-scroll"></div>
  <div class="hb-tabs"><button class="hb-tab" data-tab="house">${IC.home}<span>My House</span></button><button class="hb-tab" data-tab="clients">${IC.door}<span>Clients</span></button><button class="hb-tab" data-tab="album">${IC.album}<span>Album</span></button></div></div>`;
  root.firstChild.addEventListener("click",onMainClick);
- renderHead();renderTab();}
+ renderHead();renderTab();if(rv)later(()=>api.toast("Your studio is open! More clients, My House and Album are below"),700);}
 function renderHead(){const sm=q$(".hb-ttl small");if(!sm)return;sm.textContent="Level "+st.lvl+" · "+lvlTitle(st.lvl);q$(".hb-coin").textContent="🪙 "+st.coins;const a=need(st.lvl),b=need(st.lvl+1);q$(".hb-xp i").style.width=Math.round(Math.max(0,Math.min(1,(st.xp-a)/(b-a||1)))*100)+"%";}
 function bumpCoins(){renderHead();const c=q$(".hb-coin");if(c){c.classList.add("bump");later(()=>c.classList.remove("bump"),250);}}
 function updateDot(){const b=q$('.hb-tab[data-tab="clients"]');if(!b)return;let d=q$(".hb-dot",b);const n=st.clients.length;if(n&&tab!=="clients"){if(!d){d=hEl("span","hb-dot");b.appendChild(d);}d.textContent=n;}else if(d)d.remove();}
-function renderTab(){const body=q$(".hb-body");if(!body)return;root.querySelectorAll(".hb-tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));body.scrollTop=0;
+function renderTab(){const body=q$(".hb-body");if(!body)return;if(isNew()){renderFirst(body);return;}root.querySelectorAll(".hb-tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));body.scrollTop=0;
  if(tab==="house")renderHouse(body);else if(tab==="clients")renderClients(body);else renderAlbum(body);updateDot();}
 function renderHouse(body){const hs=homeStats();const daily=st.dayTour!==dayStr();
  let h=`<div class="hb-card"><div class="hb-hrate"><div><small>Home rating</small>${starsHTML(hs.stars)}</div><button class="hb-btn" data-act="tour">Home tour</button></div><div class="hb-sub">${daily?"🎁 Today's tour reward is ready!":"Come back tomorrow for another tour reward."}</div></div>`;
@@ -4249,6 +4345,12 @@ function renderHouse(body){const hs=homeStats();const daily=st.dayTour!==dayStr(
   else h+=`<button class="hb-room" data-unlock="${k}" ${d}><div class="hb-thumb">${roomSVG(defRoom(k))}<div class="hb-lock"><em>🔒</em>${R0.n}<span>${R0.price} 🪙</span></div></div><b>${R0.n}</b><small>Tap to unlock</small></button>`;});
  h+=`</div><div class="hb-card hb-prog"><div>🛋️ Catalog: ${ownedCount()} of ${LIST.length} items</div><div class="hb-bar"><i style="width:${ownedCount()/LIST.length*100}%"></i></div><div>🎨 Wallpapers: ${Object.keys(st.pats).length} of ${Object.keys(PATS).length} · Floors: ${Object.keys(st.floors).length} of ${Object.keys(FLOORS).length}</div></div>`;
  body.innerHTML=h;}
+function renderFirst(body){let h;
+ if(st.project){const cl=st.project.client,P0=PERS[cl.p];
+  h=`<div class="hb-fh">Welcome back!</div><div class="hb-fs">${esc(P0.n)} is waiting for the room.</div><div class="hb-card hb-client"><div class="hb-chead"><div class="hb-ava">${P0.e}</div><div><b>${esc(P0.n)}</b><small>${esc(cap(cl.adj)+" "+ROOMS[cl.room].n.toLowerCase())}</small></div></div><button class="hb-btn hb-big1" data-act="resume" style="margin-top:14px">Keep designing</button></div>`;}
+ else{const cl=st.clients[0],P0=PERS[cl.p],rn=ROOMS[cl.room].n.toLowerCase();st.seen=Math.max(st.seen,cl.id);dirty();
+  h=`<div class="hb-fh">Your first client!</div><div class="hb-fs">Design the room they wish for.</div><div class="hb-card hb-client"><div class="hb-chead"><div class="hb-ava">${P0.e}</div><div><b>${esc(P0.n)}</b><small>${esc(cap(cl.adj)+" "+rn)}</small></div></div><p class="hb-ask">“Hi ${esc(api.name())}! Could you design me ${esc(aan(cl.adj))} ${esc(rn)}? I'd love:”</p><div class="hb-chips">${cl.reqs.map(q=>`<span class="hb-chip">${esc(reqText(q))}</span>`).join("")}</div><button class="hb-btn hb-big1" data-start="${cl.id}">Design it</button></div>`;}
+ body.innerHTML=`<div class="hb-first">${h}</div>`;}
 const DOOR=`<svg viewBox="0 0 86 100"><rect x="4" y="92" width="78" height="6" rx="3" fill="#e9c9a8"/><rect x="10" y="8" width="66" height="86" rx="6" fill="#f3d9c4"/><g class="hb-dr"><rect x="16" y="14" width="54" height="78" rx="5" fill="#ff9fb8"/><rect x="22" y="20" width="42" height="26" rx="13" fill="#bfe6ff"/><path d="M43 20v26M22 33h42" stroke="#ff9fb8" stroke-width="3"/><rect x="24" y="54" width="16" height="30" rx="3" fill="#ff8aaa"/><rect x="46" y="54" width="16" height="30" rx="3" fill="#ff8aaa"/><circle cx="60" cy="62" r="3.2" fill="#f2c35b"/><circle cx="43" cy="51" r="7" fill="none" stroke="#5fae7e" stroke-width="3.5"/><circle cx="43" cy="44.5" r="1.8" fill="#e8628f"/></g><rect x="24" y="92" width="38" height="5" rx="2" fill="#c9a07c"/></svg>`;
 function renderClients(body){st.seen=Math.max(st.seen,...st.clients.map(c=>c.id),0);dirty();const n=st.clients.length;
  let h=`<div class="hb-card hb-door${n?" knock":""}">${DOOR}<div><b>${n?"Knock knock!":"All quiet..."}</b><span>${n?(n===1?"A client is waiting":n+" clients are waiting"):"Clients will knock soon"}</span><span class="hb-knockt"></span>${n<3?`<button class="hb-btn ghost" data-act="invite">Invite one · 25 🪙</button>`:""}</div></div>`;
@@ -4274,7 +4376,7 @@ async function onMainClick(e){const t=e.target.closest("button");if(!t||!alive)r
 function unlockRoom(k){if(st.unlocked.includes(k))return;st.unlocked.push(k);st.unlocked.sort((a,b)=>ROOM_ORDER.indexOf(a)-ROOM_ORDER.indexOf(b));st.rooms[k]=defRoom(k);const R0=ROOMS[k];st.pats[R0.wall[0]]=1;st.floors[R0.floor[0]]=1;api.sfx("unlock");api.confetti(80);chime(TADA);save();checkRooms();api.toast("The "+R0.n+" is yours!");}
 
 /* ---------- welcome ---------- */
-function showWelcome(){const ov=hEl("div","hb-ovbg");ov.innerHTML=`<div class="hb-modal"><div class="hb-big">${ICON}</div><h2>Welcome to Dream House, ${esc(api.name())}!</h2><p>You're the newest interior designer in town.</p><div class="hb-steps"><div><em>🛋️</em><span>Decorate your own rooms. Tap things to add them, drag to move.</span></div><div><em>🚪</em><span>Clients knock with wishes. Tick them all off, then press Done.</span></div><div><em>⭐</em><span>Every room and every piece of furniture is open. Earn stars and coins from clients.</span></div></div><button class="hb-btn" style="width:100%">Let's design!</button></div>`;
+function showWelcome(){const ov=hEl("div","hb-ovbg");ov.innerHTML=`<div class="hb-modal"><div class="hb-big">${ICON}</div><h2>Welcome to Dream House!</h2><p>Clients knock with wishes. Design their room, then press Done.</p><button class="hb-btn" style="width:100%">Let's design!</button></div>`;
  root.appendChild(ov);q$("button",ov).addEventListener("click",()=>{st.tut.intro=1;save();api.sfx("good");ov.remove();});}
 
 /* ---------- editor ---------- */
@@ -4284,26 +4386,33 @@ function setCfg(c){if(ed.mode==="client"){if(st.project)st.project.cfg=c;}else s
 function openEditor(mode,key){if(mode==="client"&&!st.project){showMain("clients");return;}
  ed={mode,key:mode==="client"?st.project.cfg.type:key,sel:-1,newI:-1,cat:"seat",pane:"items",undo:[],prev:null};
  const cl=mode==="client"?st.project.client:null;
- root.innerHTML=`<div class="hb-scr hb-ed"><div class="hb-ebar"><button class="hb-ib" data-e="back">${IC.back}</button><div class="hb-et"><b></b><small></small></div><button class="hb-ib" data-e="undo">${IC.undo}</button><button class="hb-ib" data-e="night"></button><button class="hb-ib" data-e="photo">${IC.cam}</button>${cl?'<button class="hb-done" data-e="done">Done</button>':""}</div>
+ const nw=isNew();ed.nw=nw;const reqCats=nw&&cl?firstCats(cl):null;
+ root.innerHTML=`<div class="hb-scr hb-ed"><div class="hb-ebar"><button class="hb-ib" data-e="back">${IC.back}</button><div class="hb-et"><b></b><small></small></div>${nw?"":`<button class="hb-ib" data-e="undo">${IC.undo}</button><button class="hb-ib" data-e="night"></button><button class="hb-ib" data-e="photo">${IC.cam}</button>`}${cl?'<button class="hb-done" data-e="done">Done</button>':""}</div>
  ${cl?'<div class="hb-reqs"></div>':""}<div class="hb-stage"><svg class="hb-sv" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid meet" xmlns="${NS}"></svg><div class="hb-trash">${IC.trash}</div><div class="hb-flash"></div></div>
- <div class="hb-tools"></div><div class="hb-drawer"><div class="hb-cats">${TABS.map(t=>`<button class="hb-cat" data-cat="${t[0]}">${t[1]}</button>`).join("")}</div><div class="hb-pane"></div></div></div>`;
+ <div class="hb-tools"></div><div class="hb-drawer"><div class="hb-cats">${TABS.filter(t=>!reqCats||reqCats.includes(t[0])).map(t=>`<button class="hb-cat" data-cat="${t[0]}">${t[1]}</button>`).join("")}</div><div class="hb-pane"></div></div></div>`;
  const scr=root.firstChild;scr.addEventListener("click",onEdClick);
  const sv=q$(".hb-sv");sv.addEventListener("pointerdown",onDown);sv.addEventListener("pointermove",onMove);sv.addEventListener("pointerup",onUp);sv.addEventListener("pointercancel",onUp);
  if(cl){q$(".hb-et b").textContent=PERS[cl.p].e+" "+ROOMS[cl.room].n;q$(".hb-et small").textContent=(cl.vip?"VIP · ":"")+PERS[cl.p].n;}
  else{q$(".hb-et b").textContent=ROOMS[key].n;q$(".hb-et small").textContent="My house";}
  const cfg=edCfg();if(cfg.type==="kitchen")ed.cat="kitchen";else if(cfg.type==="bathroom")ed.cat="bath";else if(cfg.type==="garden")ed.cat="garden";else if(cfg.type==="secret")ed.cat="magic";
+ if(reqCats&&!reqCats.includes(ed.cat))ed.cat=reqCats[0];
  renderEd();
- if(!st.tut.ed){const tp=hEl("div","hb-tip",`<b>How to decorate</b>Tap anything in the drawer to add it. Drag things to move them, or drop them on the bin. Tap a thing for colours, flip and more.<br><button class="hb-btn">Got it!</button>`);q$(".hb-stage").appendChild(tp);q$("button",tp).addEventListener("click",ev=>{ev.stopPropagation();st.tut.ed=1;save();tp.remove();api.sfx("tap");});}}
+ if(nw){const hn=hEl("div","hb-hint","Tap something below to add it");q$(".hb-stage").appendChild(hn);}
+ else if(!st.tut.ed){const tp=hEl("div","hb-tip",`<b>How to decorate</b>Tap things below to add them. Drag to move them.<br><button class="hb-btn">Got it!</button>`);q$(".hb-stage").appendChild(tp);q$("button",tp).addEventListener("click",ev=>{ev.stopPropagation();st.tut.ed=1;save();tp.remove();api.sfx("tap");});}}
+function firstCats(cl){if(cl.reqs.some(q=>q.t!=="tag"))return null;const g=new Set(cl.reqs.map(q=>q.g));const cs=TABS.map(t=>t[0]).filter(c=>c!=="paint"&&c!=="floor"&&LIST.some(i=>i.cat===c&&i.tags.some(x=>g.has(x))));return cs.length?cs:null;}
+function edHint(t){const hn=q$(".hb-hint");if(!hn)return;if(!t){hn.remove();return;}hn.textContent=t;}
 function renderEd(){renderStage();renderTools();renderReqs();renderCats();renderPane();const nb=q$('[data-e="night"]');if(nb){const n=!!edCfg().n;nb.innerHTML=n?IC.sun:IC.moon;nb.classList.toggle("on",n);}const u=q$('[data-e="undo"]');if(u)u.disabled=!ed.undo.length;}
 function renderStage(){const sv=q$(".hb-sv");if(!sv)return;sv.innerHTML=roomInner(edCfg(),{sel:ed.sel,newI:ed.newI,grid:!!(drag&&drag.moved)});ed.newI=-1;}
 function renderTools(){const el=q$(".hb-tools");if(!el)return;const cfg=edCfg();const it=cfg.items[ed.sel];
- if(!it||!CAT[it.k]){ed.sel=-1;const w=wow(cfg);const goal=ed.mode==="client"?`<em style="left:65%"></em>`:"";el.innerHTML=`<div class="hb-wow"><b>💖 Wow ${w.s}</b><div class="hb-wbar"><i style="width:${w.s}%"></i>${goal}</div><button class="hb-tl" data-e="tip">${IC.bulb}</button></div><div class="hb-cm">🪙 ${st.coins}</div>`;return;}
+ if(!it||!CAT[it.k]){ed.sel=-1;const w=wow(cfg);const goal=ed.mode==="client"?`<em style="left:65%"></em>`:"";el.innerHTML=`<div class="hb-wow"><b>💖 Wow ${w.s}</b><div class="hb-wbar"><i style="width:${w.s}%"></i>${goal}</div><button class="hb-tl" data-e="tip">${IC.bulb}</button></div>${ed.nw?"":`<div class="hb-cm">🪙 ${st.coins}</div>`}`;return;}
+ if(ed.nw){const Ci=CAT[it.k];el.innerHTML=`<button class="hb-tl" data-e="flip">${IC.flip}</button><button class="hb-tl${ed.pane==="color"?" on":""}" data-e="color"${Ci.c<0?" disabled":""} style="animation-delay:.03s">${IC.paint}</button><button class="hb-tl del" data-e="del" style="animation-delay:.06s">${IC.trash}</button>`;return;}
  const Ci=CAT[it.k];el.innerHTML=`<button class="hb-tl" data-e="flip">${IC.flip}</button><button class="hb-tl" data-e="turn"${Ci.p!=="f"?" disabled":""} style="animation-delay:.03s">${IC.turn}</button><button class="hb-tl${ed.pane==="color"?" on":""}" data-e="color"${Ci.c<0?" disabled":""} style="animation-delay:.06s">${IC.paint}</button><button class="hb-tl" data-e="front" style="animation-delay:.09s">${IC.up}</button><button class="hb-tl" data-e="backz" style="animation-delay:.12s">${IC.down}</button><button class="hb-tl" data-e="copy" style="animation-delay:.15s">${IC.copy}</button><button class="hb-tl del" data-e="del" style="animation-delay:.18s">${IC.trash}</button>`;}
 function renderReqs(){const el=q$(".hb-reqs");if(!el||!st.project)return;const cfg=edCfg();const cl=st.project.client;const ch=cl.reqs.map(q=>reqChip(q,cfg));const prev=ed.prev;
  el.innerHTML=ch.map((c,i)=>`<button class="hb-req${c.ok?" ok":""}${prev&&c.ok&&!prev[i]?" pop":""}" data-req="${i}"><i>${c.ok?"✓":""}</i>${esc(c.t)}</button>`).join("");
  if(prev&&ch.some((c,i)=>c.ok&&!prev[i])){api.sfx("good");api.haptic(15);}
  if(prev&&ch.every(c=>c.ok)&&!prev.every(Boolean)){chime(TADA);api.toast("All wishes done! Add some wow, then press Done");}
- ed.prev=ch.map(c=>c.ok);}
+ ed.prev=ch.map(c=>c.ok);
+ if(ed.nw)edHint(ch.every(c=>c.ok)?"All wishes done! Press Done":cfg.items.length?"Drag to move it. Tap it for colours":"Tap something below to add it");}
 function renderCats(){root.querySelectorAll(".hb-cat").forEach(b=>b.classList.toggle("on",b.dataset.cat===ed.cat&&ed.pane!=="color"));}
 function swatches(cur,act){return PAL.map((c,i)=>`<button class="hb-sw${i===cur?" on":""}" data-${act}="${i}"><i style="background:${c}"></i></button>`).join("");}
 function renderPane(){const el=q$(".hb-pane");if(!el)return;const cfg=edCfg();
@@ -4387,7 +4496,7 @@ async function finishClient(){const pr=st.project;if(!pr)return;const cl=pr.clie
  let com=stars===3?pick(["This is PERFECT! I'm telling everyone!","I'm speechless. It's my dream room!","Best designer in town, no question!"]):stars===2?(all?pick(["I love it! It just needs a little more wow.","So lovely! Nearly perfect."]):pick(["Really nice! Almost everything I wanted."])):stars===1?"Thanks! But I did ask for "+reqText(cl.reqs[res.findIndex(r=>!r.ok)])+"...":"Hmm... this isn't quite what I asked for.";
  if(likeIt)com+=" And I LOVE the "+CAT[likeIt.k].n.toLowerCase()+"!";
  if(stars===2&&all&&wv.tips.length)com+=" (Tip: "+wv.tips[0].toLowerCase()+")";
- st.coins+=coins;st.stats.served++;if(stars===3)st.stats.perfect++;st.hist.unshift({p:cl.p,s:stars,r:cl.room,ts:Date.now()});if(st.hist.length>8)st.hist.length=8;st.project=null;st.tut.resume=0;
+ st.coins+=coins;st.stats.served++;if(stars===3)st.stats.perfect++;st.hist.unshift({p:cl.p,s:stars,r:cl.room,ts:Date.now()});if(st.hist.length>8)st.hist.length=8;st.project=null;st.tut.resume=0;if(!st.tut.once){st.tut.once=1;st.tut.intro=1;st.tut.reveal=1;}
  const lv0=st.lvl;addXP(stars);if(gems)api.gems.add(gems);
  if(st.stats.served===10)api.gems.add(10);if(st.stats.served===25)api.gems.add(20);
  save();
@@ -5460,7 +5569,7 @@ const CSS = `
 §.win-burst .gi{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:78px;animation:isl-pop .7s cubic-bezier(.2,.9,.3,1.6)}
 §.map{position:absolute;inset:0;display:flex;flex-direction:column;background:linear-gradient(#0b6f86,#1fb5c0)}
 §.map .mt{padding:calc(var(--app-top) + 10px) 16px 0;text-align:center}
-§.map .mt h1{margin:0;font-size:28px;letter-spacing:-.5px;text-shadow:0 3px 10px #0005}§.map .mt div{font-size:14px;opacity:.9}
+§.map .mt h1{margin:0;font-size:28px;letter-spacing:-.5px;text-shadow:0 3px 10px #0005}§.map .mt .hi1{margin:6px 0 0;font-size:16px;line-height:1.4;opacity:.95;text-shadow:0 2px 6px #0004}§.mfoot .ui-btn.big1{min-height:58px;font-size:19px;font-weight:700}§.map .mt div{font-size:14px;opacity:.9}
 §.mapwrap{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
 §.mapbox{position:relative}§.mapbox>svg{position:absolute;inset:0;width:100%;height:100%}
 §.loc{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;width:96px}
@@ -5521,6 +5630,11 @@ Phone.register({
     let { prog, run, stats } = loadAll(api);
     let prefs = api.store.get("prefs", { intro: 0, names: [api.name(), ""] });
     const saveRun = () => api.store.set("run", run), saveProg = () => api.store.set("prog", prog), saveStats = () => api.store.set("stats", stats), savePrefs = () => api.store.set("prefs", prefs);
+    /* first-time flags: anyone with saved progress counts as "played once" and sees everything */
+    if (prefs.tut == null) {
+      const vet = prefs.intro || run || Object.keys(prog).length || stats.clears || stats.team;
+      Object.assign(prefs, vet ? { played: 1, team: 1, jr: 1, timer: 1, hintTip: 1, tut: 3 } : { played: 0, team: 0, jr: 0, timer: 0, hintTip: 0, tut: 0 });
+    }
     savePrefs();
     if (run && (!CH[run.ch] || !Array.isArray(run.solved))) { run = null; api.store.del("run"); }
 
@@ -5553,7 +5667,7 @@ Phone.register({
     function showMap() {
       clearOv(); clearMain(); api.setDark(false);
       const m = el("div", "map");
-      m.innerHTML = `<div class="mt"><h1>Escape the Island</h1><div>${totalStars()}/18 ⭐ · ${CH.filter(c => (prog[c.id] || {}).done).length}/6 places explored</div></div><div class="mapwrap"><div class="mapbox"><svg viewBox="0 0 400 560" preserveAspectRatio="none"><defs>${grad("iMs", [[0, "#11869c"], [1, "#0a5a73"]])}</defs><rect width="400" height="560" fill="url(#iMs)" opacity=".0"/>${waves(40, 3, 60, "#ffffff", .25, 6, 0)}${waves(530, 3, 70, "#ffffff", .25, 7, 0)}<path d="M60 500C10 430 30 330 70 280C100 220 120 150 190 110C240 70 330 30 365 85C395 135 350 200 362 262C374 332 384 420 330 482C280 538 120 548 60 500Z" fill="#f6d79a"/><path d="M78 470C40 410 58 335 92 292C120 236 140 170 196 132C240 98 318 66 344 104C366 142 334 206 344 262C354 326 360 404 316 460C276 510 130 514 78 470Z" fill="#3fae6a"/><path d="M110 440C90 400 110 360 140 330" stroke="#2e8f55" stroke-width="20" fill="none" stroke-linecap="round" opacity=".6"/><path d="M150 210L190 130L230 210Z" fill="#7a4a3a"/><path d="M180 140L190 130L200 140Z" fill="#ff6a2a"/><path d="M318 92L330 60h-24z" fill="#fff"/><path d="${LOCS.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join("")}" stroke="#fff" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round" fill="none" opacity=".85"/></svg></div></div><div class="mfoot"></div>`;
+      m.innerHTML = `<div class="mt"><h1>Escape the Island</h1>${prefs.played ? `<div>${totalStars()}/18 ⭐ · ${CH.filter(c => (prog[c.id] || {}).done).length}/6 places explored</div>` : `<p class="hi1">${api.name()}, you're shipwrecked on a mystery island!<br>Solve its puzzles to sail home.</p>`}</div><div class="mapwrap"><div class="mapbox"><svg viewBox="0 0 400 560" preserveAspectRatio="none"><defs>${grad("iMs", [[0, "#11869c"], [1, "#0a5a73"]])}</defs><rect width="400" height="560" fill="url(#iMs)" opacity=".0"/>${waves(40, 3, 60, "#ffffff", .25, 6, 0)}${waves(530, 3, 70, "#ffffff", .25, 7, 0)}<path d="M60 500C10 430 30 330 70 280C100 220 120 150 190 110C240 70 330 30 365 85C395 135 350 200 362 262C374 332 384 420 330 482C280 538 120 548 60 500Z" fill="#f6d79a"/><path d="M78 470C40 410 58 335 92 292C120 236 140 170 196 132C240 98 318 66 344 104C366 142 334 206 344 262C354 326 360 404 316 460C276 510 130 514 78 470Z" fill="#3fae6a"/><path d="M110 440C90 400 110 360 140 330" stroke="#2e8f55" stroke-width="20" fill="none" stroke-linecap="round" opacity=".6"/><path d="M150 210L190 130L230 210Z" fill="#7a4a3a"/><path d="M180 140L190 130L200 140Z" fill="#ff6a2a"/><path d="M318 92L330 60h-24z" fill="#fff"/><path d="${LOCS.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join("")}" stroke="#fff" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round" fill="none" opacity=".85"/></svg></div></div><div class="mfoot"></div>`;
       main.appendChild(m);
       const box = m.querySelector(".mapbox"), wrap = m.querySelector(".mapwrap");
       const fitMap = () => { const W = wrap.clientWidth, H = wrap.clientHeight; let w = W || 340, h = w * 1.4; if (H && h > H) { h = H; w = h / 1.4; } box.style.width = w + "px"; box.style.height = h + "px"; };
@@ -5571,8 +5685,8 @@ Phone.register({
       else {
         const c = el("button", "ui-btn pri", nx >= 0 ? "▶ Play: " + chName(nx) : "▶ Replay for more stars"); c.onclick = () => { api.sfx("open"); pickChapter(nx >= 0 ? nx : 0); }; ft.appendChild(c);
       }
-      const h = el("button", "ui-btn", "How to play"); h.onclick = () => { api.sfx("tap"); howTo(); }; ft.appendChild(h);
-      if (!prefs.intro) howTo(true);
+      if (prefs.played) { const h = el("button", "ui-btn", "How to play"); h.onclick = () => { api.sfx("tap"); howTo(); }; ft.appendChild(h); }
+      else ft.firstChild.classList.add("big1");
     }
     function howTo(first) {
       card(`<div class="big">🏝️</div><h2>${first ? "Shipwrecked!" : "How to play"}</h2><p>${first ? `${api.name()}, your boat has washed up on a mystery island. Solve its 18 puzzles across 6 places, fix the old lighthouse, and sail home!` : "Explore 6 places. Each has 3 puzzles."}</p><div class="tips"><div><b>👆</b>Drag the scene left and right to look around.</div><div><b>✨</b>Tap glowing spots. Blue rings hide clues, gold rings are puzzles.</div><div><b>🎒</b>Tap an item in your bag, then tap a spot to use it. Tap two items to combine them.</div><div><b>👯</b>Team mode: two players share the phone. One sees the clue, the other the lock. Talk it out!</div></div>`, [{ t: first ? "Let's explore!" : "Got it", pri: 1, f: () => { prefs.intro = 1; savePrefs(); clearOv(); } }]);
@@ -5580,6 +5694,7 @@ Phone.register({
     function pickChapter(i) {
       if (run && run.ch === i) { enterScene(); return; }
       const go = () => {
+        if (!prefs.team) { startRun(i, "solo", [api.name(), ""]); return; }
         const p = prog[CH[i].id] || {};
         card(`<div class="big">${CH[i].icon}</div><h2>${CH[i].name}</h2><p>${p.done ? `Best time ${fmt(p.best)} · ${"⭐".repeat(p.stars || 0)}${"☆".repeat(3 - (p.stars || 0))}<br>New puzzles every time you play!` : "Three puzzles stand in your way."}</p><p class="why">Who's playing?</p>`, [
           { t: "🧭 Solo", pri: 1, f: () => startRun(i, "solo", [api.name(), ""]) },
@@ -5596,6 +5711,7 @@ Phone.register({
     }
     function startRun(i, mode, names) {
       clearOv();
+      if (!prefs.played) { prefs.played = 1; prefs.intro = 1; savePrefs(); }
       run = { ch: i, seed: (Math.random() * 1e9) | 0, mode, names, solved: [0, 0, 0], found: {}, used: {}, inv: CH[i].start.slice(), t: 0, hints: 0, hintAt: 0, ls: {}, pan: 0, exitUsed: 0 };
       saveRun(); enterScene(true);
     }
@@ -5605,7 +5721,7 @@ Phone.register({
       clearOv(); clearMain(); api.setDark(false);
       const C = CH[run.ch], team = isTeam();
       const s = el("div", "scr sc-" + C.id);
-      s.innerHTML = `<div class="hd"><button class="ib bk" aria-label="Island map">🗺️</button><div class="ttl"><b></b><span></span></div><div class="tm">⏱ <span></span></div>${team ? "" : '<button class="ib jr" aria-label="Clues">📜</button>'}<button class="ib hn" aria-label="Hint">💡<i></i></button></div><div class="view"><div class="world"></div>${C.id === "cave" ? '<div class="vign"></div>' : ""}<button class="pan l">‹</button><button class="pan r">›</button><div class="msg"><span class="mi"></span><span class="mt"></span></div></div><div class="bag"><div class="bl">BAG</div><div class="slots"></div></div>`;
+      s.innerHTML = `<div class="hd"><button class="ib bk" aria-label="Island map">🗺️</button><div class="ttl"><b></b><span></span></div><div class="tm"${prefs.timer ? "" : ' style="visibility:hidden"'}>⏱ <span></span></div>${team ? "" : `<button class="ib jr" aria-label="Clues"${prefs.jr ? "" : ' style="display:none"'}>📜</button>`}<button class="ib hn" aria-label="Hint">💡<i></i></button></div><div class="view"><div class="world"></div>${C.id === "cave" ? '<div class="vign"></div>' : ""}<button class="pan l">‹</button><button class="pan r">›</button><div class="msg"><span class="mi"></span><span class="mt"></span></div></div><div class="bag"><div class="bl">BAG</div><div class="slots"></div></div>`;
       main.appendChild(s);
       const $ = q => s.querySelector(q), view = $(".view"), world = $(".world");
       const L = SC[C.id](), layers = [];
@@ -5626,14 +5742,26 @@ Phone.register({
       const scaleF = () => { const r = view.getBoundingClientRect(); return view.clientWidth && r.width ? r.width / view.clientWidth : 1; };
       view.addEventListener("pointerdown", e => { if (e.target.closest(".pan,.msg")) return; drag = { x: e.clientX, p: pan, sc: scaleF() }; moved = 0; vel = 0; lastX = e.clientX; lastT = performance.now(); glide++; });
       view.addEventListener("pointermove", e => { if (!drag) return; const dx = (e.clientX - drag.x) / drag.sc; moved = Math.max(moved, Math.abs(dx)); if (moved > 6) setPan(drag.p - dx); const now = performance.now(); vel = (lastX - e.clientX) / drag.sc / Math.max(8, now - lastT) * 16; lastX = e.clientX; lastT = now; });
-      const up = () => { if (!drag) return; drag = null; if (moved > 8) { dragAt = performance.now(); const g = ++glide; const step = () => { if (g !== glide || Math.abs(vel) < .3) return; vel *= .92; setPan(pan + vel); raf(step); }; raf(step); } else saveRun(); };
+      const up = () => { if (!drag) return; drag = null; if (moved > 8) { dragAt = performance.now(); if (prefs.tut === 0) tutTo(1); const g = ++glide; const step = () => { if (g !== glide || Math.abs(vel) < .3) return; vel *= .92; setPan(pan + vel); raf(step); }; raf(step); } else saveRun(); };
       view.addEventListener("pointerup", up); view.addEventListener("pointercancel", up); view.addEventListener("pointerleave", up);
       const glideTo = target => { const g = ++glide, from = pan, t0 = performance.now(); const step = ts => { if (g !== glide) return; const k = Math.min(1, (ts - t0) / 450), e = 1 - Math.pow(1 - k, 3); setPan(from + (target - from) * e); if (k < 1) raf(step); }; raf(step); };
-      $(".pan.l").onclick = () => { api.sfx("whoosh"); glideTo(pan - view.clientWidth * .7); };
-      $(".pan.r").onclick = () => { api.sfx("whoosh"); glideTo(pan + view.clientWidth * .7); };
+      $(".pan.l").onclick = () => { api.sfx("whoosh"); glideTo(pan - view.clientWidth * .7); if (prefs.tut === 0) tutTo(1); };
+      $(".pan.r").onclick = () => { api.sfx("whoosh"); glideTo(pan + view.clientWidth * .7); if (prefs.tut === 0) tutTo(1); };
 
       let sel = -1, msgT = null;
-      const msg = (t, ic) => { const m = $(".msg"); $(".msg .mi").textContent = ic || "💬"; $(".msg .mt").innerHTML = t; m.classList.add("on"); if (msgT) clearTimeout(msgT); timers.delete(msgT); msgT = later(() => m.classList.remove("on"), 4200); };
+      const msg = (t, ic) => { const m = $(".msg"); $(".msg .mi").textContent = ic || "💬"; $(".msg .mt").innerHTML = t; m.classList.add("on"); if (msgT) clearTimeout(msgT); timers.delete(msgT); msgT = later(() => { m.classList.remove("on"); if (prefs.tut < 3) later(coach, 700); }, 4200); };
+      /* first-time coach: one hint at a time, stays until she does it */
+      const tutTo = n => { if (prefs.tut >= n) return; prefs.tut = n; savePrefs(); later(coach, 600); };
+      function coach() {
+        if (prefs.tut >= 3 || !run || !s.isConnected || ov.classList.contains("on")) return;
+        if (prefs.tut === 0 && !maxPan) { prefs.tut = 1; savePrefs(); }
+        let t = null, ic = "👆";
+        if (prefs.tut === 0) t = "Drag the scene left and right to look around.";
+        else if (prefs.tut === 1) { t = "Tap a glowing spot to look closer."; ic = "✨"; }
+        else if (run.inv.length) { const it = run.inv[run.inv.length - 1]; t = `<b>${IT[it][1]}</b> is in your bag! Tap it down below, then tap where to use it.`; ic = IT[it][0]; }
+        if (!t) return;
+        msg(t, ic); if (msgT) { clearTimeout(msgT); timers.delete(msgT); msgT = null; }
+      }
       $(".msg").onclick = () => $(".msg").classList.remove("on");
       const has = it => run.inv.includes(it);
       const addItem = it => { if (!has(it)) run.inv.push(it); saveRun(); drawBag(it); };
@@ -5652,7 +5780,7 @@ Phone.register({
               else { api.sfx("bad"); msg(`The ${IT[a][1].toLowerCase()} and the ${IT[it][1].toLowerCase()} don't fit together.`, "🤔"); drawBag(); }
               return;
             }
-            sel = k; api.sfx("pop"); drawBag(); msg(`<b>${IT[it][1]}</b> selected. Tap a spot to use it, or another item to combine.`, IT[it][0]);
+            sel = k; api.sfx("pop"); if (prefs.tut < 3) { prefs.tut = 3; savePrefs(); } drawBag(); msg(`<b>${IT[it][1]}</b> selected. Tap a spot to use it, or another item to combine.`, IT[it][0]);
           };
           sl.appendChild(b);
         });
@@ -5682,6 +5810,7 @@ Phone.register({
       const refresh = () => { drawSpots(); head(); drawBag(); };
       function tapSpot(sp) {
         api.haptic(6);
+        if (prefs.tut === 1 || prefs.tut === 0) { prefs.tut = 2; savePrefs(); }
         const item = sel >= 0 ? run.inv[sel] : null;
         if (item) {
           sel = -1;
@@ -5697,6 +5826,7 @@ Phone.register({
         }
         if (sp.clue) {
           api.sfx("open"); const first = !run.found[sp.id]; run.found[sp.id] = 1; saveRun();
+          if (!prefs.jr) { prefs.jr = 1; savePrefs(); if ($(".jr")) $(".jr").style.display = ""; }
           const P = C.pz[sp.clue[0]], d = pdata(sp.clue[0]);
           const c = card(`<div class="big">${sp.e}</div><h2>${sp.l}</h2><div class="cbody"></div><p class="why">${first ? "📜 Saved to your clues. It's for the " + P.title + "." : "A clue for the " + P.title + "."}</p>`, [{ t: "Got it", pri: 1, f: () => { clearOv(); refresh(); } }]);
           PZ[P.t].clue(c.querySelector(".cbody"), d, sp.clue[1], ctxLite());
@@ -5751,7 +5881,7 @@ Phone.register({
       }
       const hintReady = () => Date.now() - (run.hintAt || 0) >= 40000;
       const useHint = () => { run.hints++; run.hintAt = Date.now(); saveRun(); tick(true); };
-      scene = { useHint, hintReady, refresh, msg, has };
+      scene = { useHint, hintReady, refresh, msg, has, coach };
       $(".hn").onclick = () => {
         if (!hintReady()) { api.sfx("bad"); msg(`Your next hint is ready in ${Math.ceil((40000 - (Date.now() - run.hintAt)) / 1000)}s. Keep exploring!`, "⏳"); return; }
         const [sp, t] = goal(); useHint(); api.sfx("good"); msg(t, "💡");
@@ -5766,10 +5896,12 @@ Phone.register({
         if (!any) jl.innerHTML = `<p>No clues yet. Look for spots with a <b>blue ring</b>!</p>`;
       }
       refresh();
-      if (fresh) {
+      if (fresh && prefs.tut < 3 && !prefs.timer) { later(coach, 500); }
+      else if (fresh) {
         const st = C.start.length ? `<p class="why">In your bag: ${C.start.map(x => IT[x][0] + " " + IT[x][1]).join(", ")}</p>` : "";
         card(`<div class="big">${C.icon}</div><h2>${C.name}</h2><p>${C.intro}</p>${team ? `<p class="why">Team ${run.names[0]} & ${run.names[1]}: at each lock, one of you gets the secret clue and the other gets the lock. Talk it through!</p>` : ""}${st}`, [{ t: "Explore", pri: 1, f: () => { clearOv(); if (maxPan) { run.pan = 0; setPan(0); } msg(run.ch === 0 ? "Drag the scene to look around. Tap the glowing spots!" : "Drag to look around. Tap 💡 if you get stuck.", "👆"); } }]);
-      } else if (!run.t) msg("Drag the scene to look around. Tap the glowing spots!", "👆");
+      } else if (prefs.tut < 3) later(coach, 500);
+      else if (!run.t) msg("Drag the scene to look around. Tap the glowing spots!", "👆");
       killers.push(() => { glide++; });
     }
 
@@ -5783,6 +5915,7 @@ Phone.register({
     const iv = setInterval(() => {
       if (run && (main.querySelector(".tm") || ov.querySelector(".pz,.ho")) && !document.hidden && !ov.querySelector(".fin")) {
         run.t++; if (run.t % 5 === 0) saveRun(); tick();
+        if (!prefs.hintTip && run.t >= 90 && scene && !run.hints && !ov.classList.contains("on")) { prefs.hintTip = 1; savePrefs(); scene.msg("Stuck? Tap 💡 up top for a hint.", "💡"); }
       }
     }, 1000);
 
@@ -5869,7 +6002,7 @@ Phone.register({
       const [cn, ln] = team ? roles(pi) : ["", ""];
       later(() => {
         const left = 3 - run.solved.filter(Boolean).length;
-        card(`<div class="win-burst"><div class="rays"></div><div class="gi">${P.gives ? IT[P.gives][0] : "✨"}</div></div><h2>${P.title}: solved!</h2><p>${team ? `Great teamwork, ${cn} and ${ln}! ` : ""}${P.gives ? `You found the <b>${IT[P.gives][1]}</b>. It's in your bag.` : "Something opened up nearby..."}</p><p class="why">${left ? `${left} puzzle${left > 1 ? "s" : ""} left in ${C.name}` : "All 3 solved! Find the way out."}</p>`, [{ t: "Continue", pri: 1, f: () => { clearOv(); if (scene) { scene.refresh(); if (P.gives) scene.msg(`<b>+ ${IT[P.gives][1]}</b> added to your bag.`, IT[P.gives][0]); else if (!left) scene.msg("All 3 puzzles solved! Find the exit.", "🎉"); } } }]);
+        card(`<div class="win-burst"><div class="rays"></div><div class="gi">${P.gives ? IT[P.gives][0] : "✨"}</div></div><h2>${P.title}: solved!</h2><p>${team ? `Great teamwork, ${cn} and ${ln}! ` : ""}${P.gives ? `You found the <b>${IT[P.gives][1]}</b>. It's in your bag.` : "Something opened up nearby..."}</p><p class="why">${left ? `${left} puzzle${left > 1 ? "s" : ""} left in ${C.name}` : "All 3 solved! Find the way out."}</p>`, [{ t: "Continue", pri: 1, f: () => { clearOv(); if (scene) { scene.refresh(); if (P.gives && prefs.tut === 2) scene.coach(); else if (P.gives) scene.msg(`<b>+ ${IT[P.gives][1]}</b> added to your bag.`, IT[P.gives][0]); else if (!left) scene.msg("All 3 puzzles solved! Find the exit.", "🎉"); } } }]);
       }, 650);
     }
 
@@ -5884,9 +6017,10 @@ Phone.register({
       const gems = (first ? 5 : 1) + gainStars * 2 + (i === 5 && first ? 25 : 0);
       run = null; api.store.del("run");
       const ach = [["beach", "Washed Ashore", "Escaped Shipwreck Beach"], ["jungle", "Jungle Whisperer", "Made it through the Whispering Jungle"], ["cave", "Crystal Clear", "Lit up the Crystal Cave"], ["temple", "Sun Seeker", "Cracked the Sun Temple's puzzles"], ["volcano", "Lava Dancer", "Crossed the Rumbling Volcano"], ["light", "Escaped!", "Fixed the lighthouse and sailed home"]][i];
+      const newTeam = !prefs.team; if (newTeam || !prefs.timer) { prefs.team = 1; prefs.timer = 1; prefs.tut = 3; prefs.jr = 1; savePrefs(); }
       const results = () => {
         clearMain();
-        const c = card(`<div class="big">${C.icon}</div><h2>${i === 5 ? "You escaped the island!" : C.name + " cleared!"}</h2><div class="stars3"><span>⭐</span><span>⭐</span><span>⭐</span></div><div class="stats"><div>Time<b>${fmt(t)}</b></div><div>Best<b>${fmt(p.best)}${newBest && !first ? " 🆕" : ""}</b></div><div>Hints<b>${hints}</b></div><div>Gems<b>+${gems} 💎</b></div></div><p class="why">⭐ for escaping · ⭐ with no hints · ⭐ under ${fmt(C.par)}</p>${i < 5 ? `<p>Up next: <b>${CH[i + 1].name}</b> ${CH[i + 1].icon}</p>` : ""}`,
+        const c = card(`<div class="big">${C.icon}</div><h2>${i === 5 ? "You escaped the island!" : C.name + " cleared!"}</h2><div class="stars3"><span>⭐</span><span>⭐</span><span>⭐</span></div><div class="stats"><div>Time<b>${fmt(t)}</b></div><div>Best<b>${fmt(p.best)}${newBest && !first ? " 🆕" : ""}</b></div><div>Hints<b>${hints}</b></div><div>Gems<b>+${gems} 💎</b></div></div><p class="why">⭐ for escaping · ⭐ with no hints · ⭐ under ${fmt(C.par)}</p>${i < 5 ? `<p>Up next: <b>${CH[i + 1].name}</b> ${CH[i + 1].icon}</p>` : ""}${newTeam ? `<p class="why">👯 New: Team mode! Play with a friend on one phone.</p>` : ""}`,
           i < 5 ? [{ t: "Island map", f: showMap }, { t: "Next place ▶", pri: 1, f: () => pickChapter(i + 1) }] : [{ t: "Island map", pri: 1, f: showMap }]);
         c.querySelectorAll(".stars3 span").forEach((s, k) => { if (k < stars) later(() => { s.classList.add("on"); api.sfx("pop"); api.haptic(10); }, 400 + k * 350); });
         api.sfx("win"); api.confetti(i === 5 ? 140 : 80);
@@ -6460,6 +6594,9 @@ const CSS = `
 .app-quiz .qz-t2{font-size:clamp(30px,10vw,40px);font-weight:900;line-height:1;letter-spacing:-.5px;background:linear-gradient(180deg,#fffbe0,#ffd34d 55%,#f39c12);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #7a3e00)}
 .app-quiz .qz-menu .qz-hostbox{margin:10px 2px}
 .app-quiz .qz-mb{display:flex;flex-direction:column;gap:11px;margin-top:auto}
+.app-quiz .qz-play{min-height:72px;font-size:26px}
+.app-quiz .qz-link{min-height:48px;background:none;border:0;color:#fff;font-size:16px;font-weight:700;opacity:.85;text-decoration:underline;text-underline-offset:4px}
+.app-quiz .qz-ovp{margin:0 0 10px;font-size:16px;line-height:1.4}
 .app-quiz .qz-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .app-quiz .qz-dot{position:absolute;top:-6px;right:-4px;background:#ff3b5c;color:#fff;font-size:13px;font-weight:800;border-radius:12px;padding:3px 8px;box-shadow:0 2px 6px rgba(0,0,0,.3);animation:qzPulse 1.4s infinite}
 .app-quiz .qz-ov{position:absolute;inset:0;z-index:20;background:rgba(10,5,30,.78);display:flex;align-items:center;justify-content:center;padding:24px}
@@ -6665,6 +6802,7 @@ Phone.register({
     const sh = api.store.get("show", null);
     if (sh && !sh.done) return "Your quiz show is paused. Resume?";
     const st = api.store.get("stats", {}), d = st.daily || {};
+    if (!st.played && !st.solos && !st.hosted) return "Ready for a quick quiz?";
     if (d.last !== dayKey()) {
       if (d.streak > 0 && d.last === dayKey(-1)) return "Daily 5 ready. Keep your " + d.streak + "-day streak!";
       return Math.floor(Date.now() / 864e5) % 2 ? "Daily 5 quiz is ready!" : "Host a quiz night tonight?";
@@ -6705,12 +6843,14 @@ Phone.register({
     let roster = api.store.get("roster", null);
     let show = api.store.get("show", null);
     if (show && (!show.players || !show.steps)) show = null;
+    if (!st.played && (st.solos || st.hosted || hist.length || custom.length || show || Object.keys(st.cat).length || st.daily.last)) { st.played = true; st.lifeTip = true; }
     let run = null;
     const saveSt = () => api.store.set("stats", st);
     const saveSeen = () => api.store.set("seen", Array.from(seen));
     const saveShow = () => { if (show) api.store.set("show", show); };
     const saveRoster = () => api.store.set("roster", roster);
     const saveCustom = () => api.store.set("custom", custom);
+    const markPlayed = () => { if (!st.played) { st.played = true; saveSt(); } };
     saveSt();
 
     /* ---------- sound ---------- */
@@ -6867,6 +7007,15 @@ Phone.register({
       scr.appendChild(h("div", "qz-marq", '<div class="qz-t1">FAMILY</div><div class="qz-t2">QUIZ SHOW</div>'));
       const hb = hostBox(true); scr.appendChild(hb); say(hb, quip("hello"));
       const mb = h("div", "qz-mb"); scr.appendChild(mb);
+      if (!st.played) {
+        const play = h("button", "qz-gold qz-play", '▶ Play<small>A quick 5-question quiz</small>');
+        play.onclick = () => { api.sfx("open"); jingle(); soloStart("mix", { lvl: 1, n: 5, first: true }); };
+        const fam = h("button", "qz-link", "🎤 Host a show with family");
+        fam.onclick = () => { api.sfx("tap"); setup(); };
+        mb.append(play, fam);
+        if (!st.tut) tutorial(scr);
+        return;
+      }
       const paused = show && !show.done;
       if (paused) {
         const s = show.steps[show.si] || {};
@@ -6896,11 +7045,9 @@ Phone.register({
     function tutorial(scr) {
       const ov = h("div", "qz-ov"); const c = h("div", "qz-ovc");
       c.innerHTML = '<h3>Welcome to the show! 🎉</h3>' +
-        '<div class="qz-ovr"><span>🎤</span><div>Host a game night for 2 to 6 players. Pass this phone around.</div></div>' +
-        '<div class="qz-ovr"><span>🚨</span><div>Four rounds: Warm-up, Buzzer Battle, Emoji Riddles, then Double or Nothing.</div></div>' +
-        '<div class="qz-ovr"><span>⚖️</span><div>Each player picks Easy, Medium or Hard, so the questions are fair for everyone.</div></div>' +
-        '<div class="qz-ovr"><span>🎯</span><div>Practice solo to master all 12 categories and win gems.</div></div>';
-      const b = h("button", "qz-gold", "Let's play!"); b.style.width = "100%"; b.style.marginTop = "6px";
+        '<p class="qz-ovp">Tap the right answer before the timer runs out.</p>' +
+        '<p class="qz-ovp">Play solo, or host a show for the whole family.</p>';
+      const b = h("button", "qz-gold", "Got it!"); b.style.width = "100%"; b.style.marginTop = "6px";
       b.onclick = () => { st.tut = true; saveSt(); api.sfx("good"); jingle(); ov.remove(); };
       c.appendChild(b); ov.appendChild(c); scr.appendChild(ov);
     }
@@ -6972,6 +7119,7 @@ Phone.register({
       return s;
     }
     function startShow(players, len) {
+      markPlayed();
       show = { id: Date.now(), len, players: players.map(p => ({ name: p.name, av: p.av, color: p.color, lvl: p.lvl, score: 0 })), steps: buildSteps(players.length, len), si: 0, sub: 0 };
       saveShow(); jingle(); runStep();
     }
@@ -7249,9 +7397,10 @@ Phone.register({
       for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
       return pool.slice(0, 5);
     }
-    function soloStart(cat) {
+    function soloStart(cat, opt) {
+      opt = opt || {};
       const mode = cat === "daily" ? "daily" : "solo";
-      run = { cat, mode, lvl: st.lvl, i: 0, n: mode === "daily" ? 5 : 10, score: 0, streak: 0, top: 0, correct: 0, life: { f: 1, z: 1, s: 1 }, qs: mode === "daily" ? dailyQs() : null };
+      run = { cat, mode, lvl: opt.lvl || st.lvl, first: !!opt.first, i: 0, n: opt.n || (mode === "daily" ? 5 : 10), score: 0, streak: 0, top: 0, correct: 0, life: { f: 1, z: 1, s: 1 }, qs: mode === "daily" ? dailyQs() : null };
       soloQ();
     }
     function soloNextQ() {
@@ -7266,7 +7415,7 @@ Phone.register({
       x.onclick = () => {
         api.sfx("tap");
         api.confirm(run.mode === "daily" ? "Leave the Daily 5?" : "Leave practice?", run.mode === "daily" ? "Today's Daily 5 will be counted as it is now." : "This run won't be saved.", "Leave", "Keep playing").then(y => {
-          if (!y || !alive) return; if (run && run.mode === "daily") { finishDaily(true); } else { run = null; soloMenu(); }
+          if (!y || !alive) return; if (run && run.mode === "daily") { finishDaily(true); } else { const f = run && run.first; run = null; f ? menu() : soloMenu(); }
         });
       };
       const stat = h("div", "qz-stat"); stat.style.flex = "1";
@@ -7278,8 +7427,10 @@ Phone.register({
       const body = h("div", "qz-body"); body.style.marginTop = "8px"; scr.appendChild(body);
       const hb = hostBox(); const box = h("div", "qz-box"); body.append(hb, box);
       const mult = () => run.streak >= 8 ? 3 : run.streak >= 5 ? 2 : run.streak >= 3 ? 1.5 : 1;
-      say(hb, run.i === 0 ? (run.mode === "daily" ? "Daily 5! Same questions for everyone at your level today." : quip("solo")) : mult() > 1 ? "Streak bonus: ×" + mult() + " points! Keep it going!" : "Question " + (run.i + 1) + ". You've got this!");
-      let life = null; if (run.mode !== "daily") { life = h("div", "qz-life"); body.appendChild(life); }
+      const lifeIntro = run.i === 0 && run.mode !== "daily" && !run.first && !st.lifeTip;
+      if (lifeIntro) { st.lifeTip = true; saveSt(); }
+      say(hb, run.i === 0 ? (run.mode === "daily" ? "Daily 5! Same questions for everyone at your level today." : run.first ? "Here we go! Five easy questions. Tap your answer!" : lifeIntro ? "New: 3 helpers below. Each one works once per round." : quip("solo")) : mult() > 1 ? "Streak bonus: ×" + mult() + " points! Keep it going!" : "Question " + (run.i + 1) + ". You've got this!");
+      let life = null; if (run.mode !== "daily" && !run.first) { life = h("div", "qz-life"); body.appendChild(life); }
       const foot = h("div", "qz-foot"); foot.style.visibility = "hidden"; body.appendChild(foot);
       let ctrl = null, answered = false;
       function go(q) {
@@ -7321,28 +7472,29 @@ Phone.register({
     }
     function soloResults() {
       const key = run.cat === "X" ? "X" : run.cat + run.lvl; const prev = st.best[key] || 0; const isBest = run.score > prev && run.correct >= 5;
-      if (run.score > prev) st.best[key] = run.score; st.solos++; saveSt();
+      if (run.score > prev) st.best[key] = run.score; st.solos++; st.played = true; saveSt();
       const scr = screen("solo"); const hb = hostBox(true); scr.appendChild(hb);
       const perfect = run.correct === run.n;
-      say(hb, perfect ? "PERFECT! Ten out of ten! I'm framing this moment!" : run.correct >= 7 ? "What a run! You're a natural." : run.correct >= 4 ? "Nice work! Every question makes you sharper." : "Good practice! The next run is yours.", run.correct >= 7 ? "wow" : "happy");
+      say(hb, run.first ? (run.correct >= 3 ? "Great first game! " : "Nice first game! ") + "Now pick a category or host a family show." : perfect ? (run.n === 10 ? "PERFECT! Ten out of ten! I'm framing this moment!" : "PERFECT! Every single one! I'm framing this moment!") : run.correct >= 7 ? "What a run! You're a natural." : run.correct >= 4 ? "Nice work! Every question makes you sharper." : "Good practice! The next run is yours.", run.correct >= 7 ? "wow" : "happy");
       const res = h("div", "qz-res"); res.innerHTML = '<div class="lbl"></div><div class="big"></div><div class="lbl">points</div><div class="qz-stat"><div><b class="a"></b>Right</div><div><b class="b"></b>Best streak</div><div><b class="c"></b>Record</div></div>';
       res.querySelector(".lbl").textContent = (run.cat === "mix" ? "🎲 Mixed bag" : run.cat === "X" ? "✍️ Our pack" : CATS[run.cat][1] + " " + CATS[run.cat][0]) + " · " + LV[run.lvl];
       res.querySelector(".big").textContent = run.score; res.querySelector(".a").textContent = run.correct + "/" + run.n; res.querySelector(".b").textContent = run.top; res.querySelector(".c").textContent = Math.max(prev, run.score);
       if (isBest) res.insertBefore(h("div", "nb", "NEW HIGH SCORE!"), res.querySelector(".qz-stat"));
       scr.appendChild(res);
-      let gems = 0; if (isBest) gems += Math.min(8, 3 + Math.floor(run.score / 600)); if (perfect) { gems += 5; api.achieve("perfect", "Flawless", "Get 10 out of 10 in solo practice"); }
+      let gems = 0; if (isBest) gems += Math.min(8, 3 + Math.floor(run.score / 600)); if (perfect) { gems += run.n >= 10 ? 5 : 2; if (run.n >= 10) api.achieve("perfect", "Flawless", "Get 10 out of 10 in solo practice"); }
       if (gems) api.gems.add(gems);
       if (perfect || isBest) { api.confetti(perfect ? 120 : 60); fanfare(); } else jingle();
       const foot = h("div", "qz-foot"); foot.style.marginTop = "12px"; scr.appendChild(foot);
-      const back = h("button", "qz-glass", "Categories"); back.onclick = () => { api.sfx("tap"); run = null; soloMenu(); };
-      const again = h("button", "qz-gold", "Play again"); again.onclick = () => { api.sfx("tap"); soloStart(run.cat); };
+      const wasFirst = run.first;
+      const back = h("button", "qz-glass", wasFirst ? "Menu" : "Categories"); back.onclick = () => { api.sfx("tap"); run = null; wasFirst ? menu() : soloMenu(); };
+      const again = h("button", "qz-gold", "Play again"); again.onclick = () => { api.sfx("tap"); wasFirst ? soloStart("mix", { lvl: 1 }) : soloStart(run.cat); };
       foot.append(back, again);
     }
     function finishDaily(partial) {
       const d = st.daily; const today = dayKey();
       if (partial && run.i === 0) { run = null; soloMenu(); return; }
       if (d.last !== today) { d.streak = d.last === dayKey(-1) ? d.streak + 1 : 1; d.last = today; d.best = Math.max(d.best || 0, d.streak); d.score = run.score; d.correct = run.correct; }
-      st.solos++; saveSt();
+      st.solos++; st.played = true; saveSt();
       const perfect = run.correct === 5;
       let gems = 3 + (perfect ? 2 : 0); if (d.streak > 0 && d.streak % 7 === 0) gems += 10;
       if (d.streak >= 7) api.achieve("daily7", "Daily Devotee", "Play the Daily 5 seven days in a row");
@@ -7400,7 +7552,7 @@ Phone.register({
         if (!a) { api.toast("Add the right answer"); api.sfx("bad"); ai.focus(); return; }
         if (!w.length) { api.toast("Add at least one wrong answer"); api.sfx("bad"); w1.focus(); return; }
         custom.push({ id: "c" + Date.now().toString(36) + rnd(999), cat: "X", lvl, q: q.slice(0, 120), a: a.slice(0, 40), w: w.map(x => x.slice(0, 40)) });
-        saveCustom(); api.sfx("good"); api.confetti(30);
+        saveCustom(); markPlayed(); api.sfx("good"); api.confetti(30);
         if (custom.length >= 5) api.achieve("maker", "Question Maker", "Add 5 of your own questions");
         api.toast("Saved! " + custom.length + " in your pack"); maker();
       };
@@ -7755,6 +7907,10 @@ const CSS = `
 .app-cafe .cf-st.p{background:linear-gradient(#f1fbff,#dff3fb)}
 .app-cafe .cf-st .te{font-size:20px;line-height:1}
 .app-cafe .cf-st .wm{position:absolute;top:2px;right:4px;font-size:13px}
+.app-cafe .cf-first .cf-combo,.app-cafe .cf-first .cf-ovens{display:none}
+.app-cafe .cf-tipline{position:absolute;left:50%;bottom:10px;z-index:30;transform:translateX(-50%);max-width:92%;padding:8px 16px;border-radius:18px;background:rgba(255,255,255,.95);color:var(--ink);font-weight:800;font-size:15px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 12px rgba(150,80,60,.2);pointer-events:none;transition:opacity .25s}
+.app-cafe .cf-tipline:empty{opacity:0}
+.app-cafe .cf-intro{text-align:center;margin:12px 6px 0;font-size:15px;color:var(--soft)}
 .app-cafe .cf-hint{animation:cf-hint 1s ease-in-out infinite!important;z-index:5}
 .app-cafe .cf-shake{animation:cf-shake .35s}
 /* overlays */
@@ -7926,6 +8082,11 @@ Phone.register({
     function clearGroup(g) { tms = tms.filter(o => { if (g && o.g !== g) return true; (o.k === "i" ? clearInterval : clearTimeout)(o.id); return false; }); }
 
     function save() { S.last = Date.now(); api.store.set("s", S); }
+    // brand-new player: nothing played or bought yet. Anyone with progress sees everything.
+    function isNew() {
+      return !api.store.get("played", false) && !S.stats.shifts && !S.stats.served && !S.pets.length && !S.album.length &&
+        S.menu.length === START_MENU.length && !Object.keys(S.upg).length && S.decor.length === 1;
+    }
     function theme() { return DECOR[S.theme] || DECOR.strawberry; }
     function applyTheme() {
       const t = theme();
@@ -8033,8 +8194,9 @@ Phone.register({
       }, 2600);
     }
 
-    function hubHeader() {
+    function hubHeader(fresh) {
       const need = xpNeed(S.lv);
+      if (fresh) return `<div class="cf-hd"><div class="cf-title"><b>${esc(api.name())}'s Pet Café</b></div></div>`;
       return `<div class="cf-hd"><div class="cf-title"><b>${esc(api.name())}'s Pet Café</b>
         <div class="cf-lvl">Level ${S.lv}<span class="cf-xp"><i style="width:${Math.round(100 * S.xp / need)}%"></i></span></div></div>
         <button class="cf-iconbtn cf-mus${S.music ? "" : " off"}" aria-label="Music">${S.music ? "🎵" : "🔇"}</button>
@@ -8046,21 +8208,23 @@ Phone.register({
     }
     function renderHub(tab) {
       if (tab) hubTab = tab;
+      const fresh = isNew();
+      if (fresh) hubTab = "cafe";
       if (graf) { cancelAnimationFrame(graf); graf = 0; }
       const now = Date.now(); S.pets.forEach(p => decay(p, now));
       applyTheme(); api.setDark(true);
       const sc = setScreen("cf-hub");
       const petDot = S.pets.some(p => petNeed(p) || petReady(p)) || S.pets.length < capacity(S);
       const tabs = [["cafe", "🏠", "Café"], ["pets", "🐾", "Pets", petDot], ["shop", "🛍️", "Shop", shopDot()], ["album", "📸", "Album"]];
-      sc.innerHTML = hubHeader() + `<div class="cf-body ui-scroll"></div><div class="cf-tabs">${tabs.map(t => `<button class="cf-tab${t[0] === hubTab ? " on" : ""}" data-t="${t[0]}"><span class="ti">${t[1]}</span>${t[2]}${t[3] ? '<span class="dot"></span>' : ""}</button>`).join("")}</div>`;
+      sc.innerHTML = fresh ? hubHeader(true) + `<div class="cf-body ui-scroll" style="padding-bottom:calc(var(--app-bottom) + 16px)"></div>` : hubHeader() + `<div class="cf-body ui-scroll"></div><div class="cf-tabs">${tabs.map(t => `<button class="cf-tab${t[0] === hubTab ? " on" : ""}" data-t="${t[0]}"><span class="ti">${t[1]}</span>${t[2]}${t[3] ? '<span class="dot"></span>' : ""}</button>`).join("")}</div>`;
       sc.querySelectorAll(".cf-tab").forEach(b => b.addEventListener("click", () => { if (b.dataset.t === hubTab) return; api.sfx("tap"); api.haptic(6); renderHub(b.dataset.t); }));
-      sc.querySelector(".cf-mus").addEventListener("click", () => { S.music = !S.music; save(); api.sfx("tap"); renderHub(); if (S.music) api.toast("Café music on during shifts"); });
+      if (!fresh) sc.querySelector(".cf-mus").addEventListener("click", () => { S.music = !S.music; save(); api.sfx("tap"); renderHub(); if (S.music) api.toast("Café music on during shifts"); });
       const body = sc.querySelector(".cf-body");
-      ({ cafe: tabCafe, pets: tabPets, shop: tabShop, album: tabAlbum })[hubTab](body);
+      ({ cafe: tabCafe, pets: tabPets, shop: tabShop, album: tabAlbum })[hubTab](body, fresh);
     }
     function refreshCoins() { const c = root.querySelector(".cf-coins"); if (c) { c.textContent = "🪙 " + S.coins; c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop"); } }
 
-    function tabCafe(body) {
+    function tabCafe(body, fresh) {
       const scene = h("div", "cf-scene cf-hubscene", sceneHTML("hub"));
       const lane = h("div", "cf-lane"); lane.style.bottom = "6%"; lane.style.height = "50px"; scene.appendChild(lane);
       body.appendChild(scene);
@@ -8069,6 +8233,7 @@ Phone.register({
       open.style.marginTop = "14px";
       open.addEventListener("click", () => { api.sfx("whoosh"); startShift(); });
       body.appendChild(open);
+      if (fresh) { body.appendChild(h("div", "cf-intro", "Make each order, then tap the customer to serve it.")); return; }
       // daily special
       const d = S.daily;
       const dc = h("div", "cf-card cf-daily");
@@ -8285,6 +8450,8 @@ Phone.register({
       overlay((m, close) => {
         m.innerHTML = `<h2>A little box!</h2><p>Someone left a box by the café door. Something inside is wiggling...</p><div class="cf-box"><span class="holes">● ● ●</span></div><p class="cf-muted">Tap the box to open it</p>`;
         const box = m.querySelector(".cf-box"); let taps = 0, naming = false;
+        const quick = !S.seen.length; // first rescue ever: one tap, one button
+        if (quick) taps = 2;
         box.addEventListener("click", () => {
           taps++; api.haptic(12);
           if (taps < 3) { api.sfx("tap"); tone(300 + taps * 120, .15, "triangle", .05); box.className = "cf-box w" + taps; return; }
@@ -8293,6 +8460,12 @@ Phone.register({
           api.sfx("unlock"); dingSnd();
           const pet = newPet(kind, S.uid++); S.pets.push(pet); if (!S.seen.includes(kind)) S.seen.push(kind); S.rescue = 0; save();
           m.innerHTML = `<h2>It's a ${k.n.toLowerCase()}!</h2><div class="cf-bigpet cf-burst">${k.e}</div><p>${esc(pet.trait)}. A little hungry and a bit scruffy, but so happy to be here.</p><span class="cf-perk">⭐ Helper perk: ${k.pd}</span>`;
+          if (quick) {
+            m.querySelector("p").textContent = "Meet " + pet.name + "! You can rename them in Pets.";
+            const ok = h("button", "cf-btn pri big", "Welcome home! 💗"); ok.style.marginTop = "14px"; m.appendChild(ok);
+            ok.addEventListener("click", () => { api.sfx("win"); close(); if (after) after(); });
+            return;
+          }
           const nm = h("button", "cf-btn pri big", "Name your " + k.n.toLowerCase()); nm.style.marginTop = "14px"; m.appendChild(nm);
           nm.addEventListener("click", () => {
             if (naming) return; naming = true;
@@ -8350,18 +8523,21 @@ Phone.register({
         price: (1 + (P.piglet ? 0.1 : 0)) * (1 + loveBonus(S)),
         spawn: (P.parrot ? 0.85 : 1) * (S.stats.shifts < 1 ? 1.3 : 1),
         critic: S.lv >= 3 ? (P.fox ? 0.75 : 0.4) : 0, shield: P.puppy ? 1 : 0, shieldName: P.puppy ? P.puppy.name : "",
-        raccoon: !!P.raccoon, dailyMul: P.lamb ? 4 : 3, hints: S.stats.shifts < 2
+        raccoon: !!P.raccoon, dailyMul: P.lamb ? 4 : 3, hints: S.stats.shifts < 2,
+        first: !S.stats.shifts, menu: !S.stats.shifts ? ["cocoa", "tea", "cupcake"] : null
       };
     }
     function newShift() {
       const cfg = shiftCfg();
       const s = { cfg, t: 0, coins: 0, served: 0, left: 0, combo: 0, best: 0, shield: cfg.shield, cust: [], tray: new Array(cfg.tray).fill(null), oven: new Array(cfg.ovens).fill(null), sel: -1, next: 1.2, spawned: 0, uid: 1, rush: 0, paused: false, criticAt: -1, criticDone: false, criticServed: 0, dailyAt: -1, dailyServed: false, warned: false };
       if (Math.random() < cfg.critic) s.criticAt = 30 + Math.random() * 50;
-      if (S.daily && !S.daily.done && S.daily.items.every(it => S.menu.includes(it.base) && it.tops.every(t => S.menu.includes(t)))) s.dailyAt = 18 + Math.random() * 25;
+      if (!cfg.first && S.daily && !S.daily.done && S.daily.items.every(it => S.menu.includes(it.base) && it.tops.every(t => S.menu.includes(t)))) s.dailyAt = 18 + Math.random() * 25;
       return s;
     }
+    function shMenu() { return (sh && sh.cfg && sh.cfg.menu) || S.menu; }
     function genItems(n, vip) {
-      const dr = S.menu.filter(id => DRINKS[id]), tp = S.menu.filter(id => TOPS[id]), pa = S.menu.filter(id => PASTRY[id]);
+      const M = shMenu();
+      const dr = M.filter(id => DRINKS[id]), tp = M.filter(id => TOPS[id]), pa = M.filter(id => PASTRY[id]);
       const items = [];
       for (let i = 0; i < n; i++) {
         const drink = !pa.length || Math.random() < (items.some(x => x.type === "d") ? 0.4 : 0.6);
@@ -8408,7 +8584,7 @@ Phone.register({
       if (!saved) { sh.paused = false; }
       api.store.set("shift", sh);
       applyTheme();
-      const sc = setScreen("cf-shiftscr");
+      const sc = setScreen("cf-shiftscr" + (sh.cfg.first ? " cf-first" : ""));
       sc.innerHTML = `<div class="cf-top"><div class="cf-chip cf-sc">🪙 0</div><div class="cf-timer"><i></i><span>2:00</span></div><div class="cf-chip cf-combo">🔥 x0</div>
         <button class="cf-iconbtn cf-pausebtn" aria-label="Pause"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="3" y="2" width="3.6" height="12" rx="1.4" fill="#5b3b35"/><rect x="9.4" y="2" width="3.6" height="12" rx="1.4" fill="#5b3b35"/></svg></button></div>
         <div class="cf-scene cf-sscene">${sceneHTML("shift")}<div class="cf-seats"></div><div class="cf-counter"><div class="cf-lane"></div></div></div>
@@ -8421,6 +8597,8 @@ Phone.register({
       sc.querySelector(".cf-pausebtn").addEventListener("click", () => { api.sfx("tap"); pauseShift(); });
       els.trash.addEventListener("click", trashSel);
       buildStations(); buildTray(); buildOvens();
+      els.tip = null;
+      if (sh.cfg.first) { els.tip = h("div", "cf-tipline"); els.scene.appendChild(els.tip); }
       sh.cust.forEach(c => { if (c.state === "wait") buildCust(c, false); });
       sh.cust = sh.cust.filter(c => c.state === "wait");
       updateHud();
@@ -8430,14 +8608,16 @@ Phone.register({
       raf = requestAnimationFrame(loop);
       if (saved) { sh.paused = true; pauseShift(true); }
       else if (!S.stats.shifts) flash("Serve the customers! 🧁");
+      else if (S.stats.shifts === 1 && !saved) flash("New: toppings and the oven! ♨️");
     }
 
     function buildStations() {
       const st = els.st; st.innerHTML = "";
       const add = (cls, html, fn, key) => { const b = h("button", "cf-st " + cls, html); b.dataset.k = key; b.addEventListener("click", () => { api.haptic(6); fn(b); }); st.appendChild(b); };
-      Object.keys(DRINKS).filter(id => S.menu.includes(id)).forEach(id => add("d", cupHTML(id, [], 1) + `<span class="lb">${DRINKS[id].s}</span>`, b => pour(id, b), "d:" + id));
-      Object.keys(TOPS).filter(id => S.menu.includes(id)).forEach(id => add("t", `<span class="te">${TOPS[id].e}</span><span class="lb">${TOPS[id].s}</span>`, b => topping(id, b), "t:" + id));
-      Object.keys(PASTRY).filter(id => S.menu.includes(id)).forEach(id => add("p", PASTRY[id].e + (PASTRY[id].warm ? '<span class="wm">♨️</span>' : ""), b => pastry(id, b), "p:" + id));
+      const M = shMenu();
+      Object.keys(DRINKS).filter(id => M.includes(id)).forEach(id => add("d", cupHTML(id, [], 1) + `<span class="lb">${DRINKS[id].s}</span>`, b => pour(id, b), "d:" + id));
+      Object.keys(TOPS).filter(id => M.includes(id)).forEach(id => add("t", `<span class="te">${TOPS[id].e}</span><span class="lb">${TOPS[id].s}</span>`, b => topping(id, b), "t:" + id));
+      Object.keys(PASTRY).filter(id => M.includes(id)).forEach(id => add("p", PASTRY[id].e + (PASTRY[id].warm ? '<span class="wm">♨️</span>' : ""), b => pastry(id, b), "p:" + id));
     }
     function buildTray() {
       els.tray.innerHTML = ""; els.slots = [];
@@ -8640,6 +8820,16 @@ Phone.register({
       return need ? st("t:" + need) : null;
     }
     let hintEl = null, hintClock = 0;
+    function tipText(t) {
+      if (!t) return "";
+      if (t.classList.contains("cf-face")) return "Now tap the customer to serve! 👆";
+      const k = (t.dataset && t.dataset.k) || "";
+      const id = k.slice(2);
+      if (k[0] === "d" && DRINKS[id]) return "Tap " + DRINKS[id].n + " to pour it";
+      if (k[0] === "t" && TOPS[id]) return "Add " + TOPS[id].n + " on top";
+      if (k[0] === "p" && PASTRY[id]) return "Tap the " + PASTRY[id].n.toLowerCase();
+      return "Tap the oven to take it out";
+    }
 
     let lastT = 0;
     function loop(tnow) {
@@ -8711,7 +8901,7 @@ Phone.register({
         if (hintClock <= 0) {
           hintClock = 0.25;
           const t = hintTarget();
-          if (t !== hintEl) { if (hintEl) hintEl.classList.remove("cf-hint"); hintEl = t; if (t) t.classList.add("cf-hint"); }
+          if (t !== hintEl) { if (hintEl) hintEl.classList.remove("cf-hint"); hintEl = t; if (t) t.classList.add("cf-hint"); if (els.tip) els.tip.textContent = tipText(t); }
         }
       }
       updateHud();
@@ -8735,15 +8925,18 @@ Phone.register({
       return closeP;
     }
 
+    let r_first = false;
     function endShift(early) {
       if (!sh || sh.over) return;
       sh.over = true; sh.paused = true;
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
       clearGroup("music");
       api.store.del("shift");
+      r_first = !api.store.get("played", false) && !S.stats.shifts;
+      api.store.set("played", true);
       sh.cust.forEach(c => { if (c.state === "wait") { const e = els.cust[c.id]; if (e) e.d.classList.add("out"); } });
       if (hintEl) { hintEl.classList.remove("cf-hint"); hintEl = null; }
-      const r = { served: sh.served, left: sh.left, coins: Math.round(sh.coins), best: sh.best, critic: sh.criticServed, daily: sh.dailyServed, early, criticCame: sh.criticDone };
+      const r = { firstEver: r_first, served: sh.served, left: sh.left, coins: Math.round(sh.coins), best: sh.best, critic: sh.criticServed, daily: sh.dailyServed, early, criticCame: sh.criticDone };
       const target = coinTarget(S.lv);
       r.stars = r.coins >= target ? 3 : r.coins >= target * 0.7 ? 2 : (r.coins >= target * 0.35 || r.served >= 2) ? 1 : 0;
       r.perfect = !early && r.left === 0 && r.served >= 5;
@@ -8787,6 +8980,7 @@ Phone.register({
           api.sfx("tap"); close(); sh = null; renderHub("cafe");
           r.levels.forEach(lv => enqueue(done => levelUp(lv, done)));
           if (S.pets.length < capacity(S)) enqueue(done => later(() => rescueScene(() => { renderHub(); done(); }), 200));
+          if (r.firstEver) enqueue(done => { api.toast("New: Pets, Shop and Album are open below"); later(done, 400); });
         });
       });
     }
@@ -8817,15 +9011,8 @@ Phone.register({
     } else {
       if (savedShift) api.store.del("shift");
       renderHub("cafe");
-      if (!S.tut) {
-        enqueue(done => overlay((m, close) => {
-          m.innerHTML = `<div class="cf-bigpet" style="font-size:64px">🧁</div><h2>Welcome, ${esc(api.name())}!</h2><p>This is your very own Pet Café.</p>
-            <div class="cf-steps"><div><span>💬</span>Customers show their order in a bubble.</div><div><span>☕</span>Tap a drink, add toppings, grab treats. Warm treats go in the oven.</div><div><span>👆</span>Tap the customer to serve them before they get tired of waiting.</div><div><span>🐾</span>Care for the rescued pets who live here, then find them loving families.</div></div>`;
-          const b = h("button", "cf-btn pri big", "Let's open up!"); m.appendChild(b);
-          b.addEventListener("click", () => { api.sfx("good"); S.tut = 1; save(); close(); done(); });
-        }));
-      }
-      if (S.pets.length < capacity(S) && (S.stats.shifts > 0 || !S.pets.length)) enqueue(done => rescueScene(() => { renderHub(); done(); }));
+      if (!S.tut) { S.tut = 1; save(); }
+      if (S.pets.length < capacity(S) && S.stats.shifts > 0) enqueue(done => rescueScene(() => { renderHub(); done(); }));
       if (S.offPend >= 5) {
         enqueue(done => overlay((m, close) => {
           m.innerHTML = `<div class="cf-bigpet" style="font-size:64px">🛍️</div><h2>While you were away...</h2><p>Your helpers sold take-away treats and filled the tip jar!</p><div class="cf-pills"><span class="cf-pill" style="font-size:20px">🪙 ${S.offPend}</span></div><p class="cf-muted">Your café saves up to 8 hours of earnings.</p>`;
@@ -9285,6 +9472,12 @@ const CSS = `
 .app-studio .empty{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;text-align:center;padding:10px 0}
 .app-studio .empty h3{margin:0;font-size:22px}
 .app-studio .wel{position:absolute;inset:0;z-index:80;display:flex;flex-direction:column;padding:calc(var(--app-top) + 18px) 18px var(--app-bottom);background:radial-gradient(100% 50% at 50% 0%,#5a1a8c,transparent 70%),#0b0716;animation:stuFade .3s;overflow-y:auto}
+.app-studio .wel.easy{justify-content:center;align-items:center;text-align:center;gap:14px}
+.app-studio .bigbtn{min-height:64px;width:min(100%,320px);border-radius:22px;font-size:20px;font-weight:900;background:linear-gradient(135deg,#ff3fa4,#9b5cff);box-shadow:0 0 24px rgba(255,63,164,.55);animation:stuPulse 1.8s ease-in-out infinite}
+.app-studio .bigbtn:active{transform:scale(.96)}
+@keyframes stuPulse{0%,100%{box-shadow:0 0 18px rgba(255,63,164,.45)}50%{box-shadow:0 0 34px rgba(255,63,164,.8)}}
+.app-studio .st-nav button.hid,.app-studio .st-fans.hid{display:none}
+.app-studio.st-easy .st-tp .seg,.app-studio.st-easy .st-bpm,.app-studio.st-easy .map,.app-studio.st-easy .pane>.row:first-child,.app-studio.st-easy .chip.adv,.app-studio.st-easy .tools [data-act=mute],.app-studio.st-easy .tools [data-act=clear]{display:none}
 .app-studio .wel h1{font-size:30px;font-weight:900;margin:6px 0 4px;letter-spacing:-.6px;text-shadow:0 0 20px rgba(255,63,164,.7)}
 .app-studio .wel .steps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .app-studio .wel .steps div{padding:10px;border-radius:14px;background:rgba(255,255,255,.07);font-size:14px;font-weight:650}
@@ -9460,12 +9653,14 @@ function mount(root, api) {
   prog.seen = Object.assign({ fans: 0, ranks: {}, cm: {} }, prog.seen || {}); prog.av = Object.assign(defAv(), prog.av || {});
   const ui = Object.assign({ tab: "beats", sub: "pat", trk: "k", pat: "A", page: 0, line: 0, cat: "who", loop: "loop" }, api.store.get("ui", {}) || {});
   let curId = api.store.get("cur", null);
+  /* first-time steps: 0 nothing yet, 1 song made, 2 first beat (Lyrics tab), 3 first lyric (Video tab), 4 first video (everything) */
+  if (typeof prog.intro !== "number") prog.intro = (songs.length || prog.onboard) ? 9 : 0;
   const saveSongs = () => api.store.set("songs", songs), saveProg = () => api.store.set("prog", prog), saveUI = () => api.store.set("ui", ui);
   const fix16 = (a, d) => { const o = Array.isArray(a) ? a.slice(0, 16) : []; while (o.length < 16) o.push(d); return o.map(v => typeof v === "number" ? v : d); };
   songs.forEach(s => { s.pats = s.pats || {}; ["A", "B"].forEach(p => { const P = s.pats[p] = s.pats[p] || {}; TRACKS.forEach(t => P[t.id] = fix16(P[t.id], t.type === "drum" ? 0 : -1)); }); s.lyrics = fix16(s.lyrics, "").map(x => typeof x === "string" ? x : ""); if (!Array.isArray(s.lyrics) || s.lyrics.length < 8) s.lyrics = Array(8).fill(""); s.lyrics = s.lyrics.slice(0, 8); s.mute = s.mute || {}; s.arr = Array.isArray(s.arr) ? s.arr.slice(0, 8) : ["A", "B", "A", "B"]; if (!SCALES[s.scale]) s.scale = "happy"; if (!KITS[s.kit]) s.kit = "studio"; if (!INSTS[s.inst]) s.inst = "pluck"; if (!VIDS[s.vid]) s.vid = "city"; s.bpm = clamp(+s.bpm || 100, 60, 160); s.key = clamp(+s.key || 0, 0, 11); });
   const cur = () => songs.find(s => s.id === curId) || songs[0] || null;
   const fansNow = () => totalFans(songs, Date.now());
-  const unlocked = id => FREE.includes(id) || (UNL[id] && fansNow() >= UNL[id].f);
+  const unlocked = () => true; // all sounds, styles and outfits open (Suzan asked to remove locks)
 
   /* ---------- song creation ---------- */
   function strArr(s) { return Array.from({ length: 16 }, (_, i) => s && s[i] === "x" ? 1 : 0); }
@@ -9545,12 +9740,29 @@ function mount(root, api) {
     $(".st-bpm b", root).textContent = s ? s.bpm : "--";
     $(".st-play", root).innerHTML = P.on ? ICONS.stop : ICONS.play; $(".st-play", root).classList.toggle("on", P.on);
     $$(".seg [data-act=loop]", root).forEach(b => b.classList.toggle("on", b.dataset.v === ui.loop));
-    $$(".st-nav button", root).forEach(b => b.classList.toggle("on", b.dataset.tab === ui.tab));
+    $$(".st-nav button", root).forEach(b => { b.classList.toggle("on", b.dataset.tab === ui.tab); b.classList.toggle("hid", prog.intro < (TABSTEP[b.dataset.tab] || 0)); });
+    $(".st-fans", root).classList.toggle("hid", prog.intro < 4); root.classList.toggle("st-easy", easy());
     const nc = newCommentCount(); const fb = $('.st-nav [data-tab="fans"]', root); let d = $(".dot", fb); if (nc && ui.tab !== "fans") { if (!d) { d = document.createElement("span"); d.className = "dot"; fb.appendChild(d); } d.textContent = nc > 9 ? "9+" : nc; } else if (d) d.remove();
-    const tw = $(".st-tipw", root); if (prog.tip < TIPS.length && songs.length && ui.tab !== "fans" && ui.tab !== "songs") tw.innerHTML = `<div class="st-tip"><span>💡 ${esc(TIPS[prog.tip])}</span><button data-act="tipx">✕</button></div>`; else tw.innerHTML = "";
+    const tw = $(".st-tipw", root); if (prog.intro < 4) { const h = introHint(); tw.innerHTML = h ? `<div class="st-tip"><span>💡 ${esc(h)}</span><button data-act="hintx">✕</button></div>` : ""; }
+    else if (prog.tip < TIPS.length && songs.length && ui.tab !== "fans" && ui.tab !== "songs") tw.innerHTML = `<div class="st-tip"><span>💡 ${esc(TIPS[prog.tip])}</span><button data-act="tipx">✕</button></div>`; else tw.innerHTML = "";
+  }
+  function easy() { return prog.intro < 3 && !prog.adv; }
+  function introHint() {
+    if (prog.hintx === prog.intro || !songs.length || ui.tab === "songs" || ui.tab === "fans") return null;
+    if (prog.intro === 1) return ui.tab === "beats" ? "Tap the glowing pads to change the beat 🥁" : null;
+    if (prog.intro === 2) return ui.tab === "lyrics" ? "Tap words to build a line, or try ✨ Idea" : "New! Tap Lyrics below to write your words 📝";
+    if (prog.intro === 3) return ui.tab === "video" ? "Tap 🎬 Play video to film it" : "New! Tap Video below to film your music video 🎬";
+    return null;
+  }
+  function setIntro(n) {
+    if (prog.intro >= n) return; prog.intro = n;
+    if (n >= 4) { prog.tip = Math.max(prog.tip, 4); later(() => { api.toast("Fans and Songs are open! Release your song 💖"); }, 600); }
+    else if (n >= 2) api.sfx("unlock");
+    saveProg(); renderTop();
   }
   function tipDone(i) { if (prog.tip === i) { prog.tip++; saveProg(); renderTop(); } }
 
+  const TABSTEP = { beats: 1, lyrics: 2, video: 3, fans: 4, songs: 4 };
   /* runtime state */
   const S = { fanShown: null, drag: null, view: null, scene: null, vd: null, fx: { kick: 0, snare: 0, hat: 0, mel: 0, level: 0, beat: 0, bar: 0, ph: 0, burst: 0, dt: .016 }, lastBeatT: 0, lastBeat: -1 };
   const P = { on: false, mode: "loop", g: 0, next: 0, V: null, ac: null, clock: () => performance.now() / 1000, q: [], timer: 0, endAt: 0, onEnd: null, wait: 0 };
@@ -9638,18 +9850,20 @@ function mount(root, api) {
   function render() {
     renderTop(); S.view = ui.tab; S.stageCv = null; S.avCv = null;
     const s = cur();
+    if (!s && prog.intro < 1) { main.innerHTML = `<div class="pane"><div class="empty"><h3>Let's make a hit! 🎤</h3>${firstBtn}</div></div>`; return; }
     if (!s && ui.tab !== "songs" && ui.tab !== "fans") { main.innerHTML = `<div class="pane"><div class="empty"><h3>Let's make a hit! 🎤</h3><div class="muted">Pick a style to start your first song.</div>${genreGrid()}</div></div>`; return; }
     ({ beats: viewBeats, lyrics: viewLyrics, video: viewVideo, fans: viewFans, songs: viewSongs }[ui.tab] || viewBeats)();
   }
+  const firstBtn = `<button class="btn bigbtn" data-act="newsong" data-g="pop">🎤 Make my first song</button>`;
   const genreGrid = (sel) => `<div class="ggrid">${Object.keys(GENRES).map(k => `<button class="gbtn ${sel === k ? "on" : ""}" data-act="newsong" data-g="${k}"><span>${GENRES[k].ic}</span>${GENRES[k].name}</button>`).join("")}</div>`;
   const relLock = s => s.rel ? `<div class="lockmsg"><div style="font-size:34px">💿</div><b>"${esc(s.title)}" is out!</b><div class="muted">Released songs stay just as your fans heard them. Make a remix copy to keep changing it.</div><button class="btn pri" data-act="remix">🎛️ Make a remix</button></div>` : "";
 
   function viewBeats() {
-    const s = cur();
+    const s = cur(); if (easy() && TR[ui.trk].type !== "drum") ui.trk = "k";
     if (ui.sub === "setup") return viewSetup();
     main.innerHTML = `<div class="pane ${TR[ui.trk].type !== "drum" ? "pitched" : ""}"><div class="row"><div class="seg"><button data-act="pat" data-v="A" class="${ui.pat === "A" ? "on" : ""}">A Verse</button><button data-act="pat" data-v="B" class="${ui.pat === "B" ? "on" : ""}">B Chorus</button></div><span class="grow"></span><button class="btn sm" data-act="sub" data-v="setup">⚙︎ Song setup</button></div>
     <div class="map glass">${TRACKS.map(t => `<div class="mr ${t.id === ui.trk ? "sel" : ""}" data-act="trk" data-t="${t.id}" style="--c:${t.col}">${Array.from({ length: 16 }, (_, i) => `<i data-s="${i}" class="${i % 4 === 0 ? "q" : ""}"></i>`).join("")}</div>`).join("")}</div>
-    <div class="chips">${TRACKS.map(t => `<button class="chip ${t.id === ui.trk ? "on" : ""} ${s.mute[t.id] ? "mute" : ""}" data-act="trk" data-t="${t.id}" style="--c:${t.col}"><i></i>${t.name}</button>`).join("")}</div>
+    <div class="chips">${TRACKS.map(t => `<button class="chip ${t.id === ui.trk ? "on" : ""} ${s.mute[t.id] ? "mute" : ""} ${t.type !== "drum" ? "adv" : ""}" data-act="trk" data-t="${t.id}" style="--c:${t.col}"><i></i>${t.name}</button>`).join("")}</div>
     <div class="ed"></div>
     <div class="row tools"></div></div>`;
     drawMap(); drawEditor();
@@ -9673,7 +9887,7 @@ function mount(root, api) {
     }
     const tools = $(".tools", main);
     tools.innerHTML = (t.type !== "drum" ? `<div class="seg"><button data-act="page" data-v="0" class="${ui.page === 0 ? "on" : ""}">1–8</button><button data-act="page" data-v="1" class="${ui.page === 1 ? "on" : ""}">9–16</button></div>` : "") +
-      `<button class="btn sm grow" data-act="magic">✨ ${t.type === "drum" ? "Shuffle" : "Magic"}</button><button class="btn sm" data-act="mute">${s.mute[t.id] ? "🔇" : "🔊"}</button><button class="btn sm" data-act="clear">Clear</button>`;
+      `<button class="btn sm grow" data-act="magic">✨ ${t.type === "drum" ? "Shuffle" : "Magic"}</button>${easy() ? `<button class="btn sm grow" data-act="more">More tools ▾</button>` : ""}<button class="btn sm" data-act="mute">${s.mute[t.id] ? "🔇" : "🔊"}</button><button class="btn sm" data-act="clear">Clear</button>`;
     updPlayheads(P.on && S.curPk === ui.pat ? S.curStep : -1);
   }
   function updPlayheads(st, pk, block) {
@@ -9730,6 +9944,7 @@ function mount(root, api) {
     const s = cur(); if (!s || s.rel) return; s.lyrics[i] = text.slice(0, 48); saveSongs();
     const n = s.lyrics.filter(l => l.trim()).length; if (n >= 4 && api.achieve("lyric", "Wordsmith", "Write 4 lyric lines in one song")) api.confetti(40);
     if (n >= 2) tipDone(2);
+    if (n >= 1) setIntro(3);
     checkArch();
   }
 
@@ -9792,9 +10007,8 @@ function mount(root, api) {
     return o;
   }
   function welcome() {
-    overlay("wel", `<div class="st-logo" style="width:64px;height:64px;border-radius:20px">${ICONS.mic.replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" width="40" height="40"')}</div><h1>Pop Star Studio</h1><div class="muted" style="font-size:16px">Hi ${esc(api.name())}! Make real songs, film the video and grow your fans.</div>
-    <div class="steps"><div><b>🥁</b>Make a beat</div><div><b>📝</b>Write lyrics</div><div><b>🎬</b>Film your video</div><div><b>🚀</b>Release it, get fans</div></div>
-    <div class="h2">Pick a style to start</div>${genreGrid()}`);
+    overlay("wel easy", `<div class="st-logo" style="width:72px;height:72px;border-radius:22px">${ICONS.mic.replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" width="44" height="44"')}</div><h1>Pop Star Studio</h1><div class="muted" style="font-size:16px">Hi ${esc(api.name())}! Let's make your first hit.</div>
+    ${firstBtn}<div class="muted" style="font-size:14px">You can change the style later.</div>`);
   }
   function avatarEditor() {
     const o = overlay("ov", `<div class="ovh"><b>Style your star</b><button class="x" data-act="ovx">✕</button></div><div class="avp"><canvas></canvas></div><div class="opts ui-scroll"></div>`);
@@ -9837,7 +10051,7 @@ function mount(root, api) {
     return list[bib % list.length];
   }
   function openVideo() {
-    const s = cur(); if (!s) return;
+    const s = cur(); if (!s) return; setIntro(4);
     const o = overlay("vd", `<canvas></canvas><button class="x vx" data-act="vclose">✕</button><div class="vbar"><i></i></div><div class="vtitle"><b>${esc(s.title)}</b><small>by ${esc(api.name())}</small></div><div class="vly"><div class="cur"></div><div class="nxt"></div></div>`);
     S.vd = { o, cv: $("canvas", o), song: s, total: arrList(s).length * 4, line: null };
     S.scene = null; S.fx.burst = 2;
@@ -9910,7 +10124,7 @@ function mount(root, api) {
 
   /* ---------- editing ---------- */
   function editable() { const s = cur(); if (!s) return null; if (s.rel) { api.toast("This song is out! Make a remix to change it"); api.sfx("bad"); return null; } return s; }
-  function edited() { saveSongs(); drawMap(); if (!S.firstEdit) { S.firstEdit = 1; api.achieve("beat", "Beat Maker", "Make your first beat"); } tipDone(0); checkArch(); }
+  function edited() { saveSongs(); drawMap(); setIntro(2); if (!S.firstEdit) { S.firstEdit = 1; api.achieve("beat", "Beat Maker", "Make your first beat"); } tipDone(0); checkArch(); }
   function checkArch() { const s = cur(); if (!s) return; const a = arrList(s); if (a.length >= 4 && a.includes("A") && a.includes("B") && s.lyrics.slice(0, 4).some(l => l.trim()) && s.lyrics.slice(4).some(l => l.trim()) && s.pats.B.m.some(v => v >= 0) && JSON.stringify(s.pats.A) !== JSON.stringify(s.pats.B)) api.achieve("song", "Song Architect", "Make a full song with a verse and a chorus"); }
   function cellAt(x, y) { if (!document.elementFromPoint) return null; const el = document.elementFromPoint(x, y); return el && el.closest ? el.closest("[data-pad],[data-cell]") : null; }
   function applyCell(el, first) {
@@ -9939,6 +10153,8 @@ function mount(root, api) {
       case "bpm": { const x = editable(); if (!x) break; x.bpm = clamp(x.bpm + (+b.dataset.d), 60, 160); saveSongs(); renderTop(); if (ui.sub === "setup" && ui.tab === "beats") viewSetup(); api.sfx("tap"); break; }
       case "rename": case "ren": { const x = a === "ren" ? songs.find(q => q.id === b.dataset.id) : s; if (!x) break; api.input("Song title", "Name your song", x.title, 32).then(n => { if (!n || !alive) return; x.title = n; x.named = true; saveSongs(); render(); api.sfx("good"); }); break; }
       case "tipx": prog.tip = TIPS.length; saveProg(); renderTop(); break;
+      case "hintx": prog.hintx = prog.intro; saveProg(); renderTop(); break;
+      case "more": prog.adv = 1; saveProg(); renderTop(); viewBeats(); api.sfx("whoosh"); api.toast("More tools: verse/chorus, song setup and more sounds 🎛️"); break;
       case "pat": ui.pat = v; saveUI(); viewBeats(); api.sfx("tap"); break;
       case "sub": ui.sub = v; saveUI(); viewBeats(); api.sfx("tap"); break;
       case "trk": ui.trk = b.dataset.t; saveUI(); { const pn = $(".pane", main); if (pn) pn.classList.toggle("pitched", TR[ui.trk].type !== "drum"); } $$(".map .mr", main).forEach(r => r.classList.toggle("sel", r.dataset.t === ui.trk)); $$(".chips [data-act=trk]", main).forEach(c => c.classList.toggle("on", c.dataset.t === ui.trk)); drawEditor(); api.sfx("tap"); if (ui.trk === "m") tipDone(1); break;
@@ -9953,7 +10169,7 @@ function mount(root, api) {
       case "clear": { const x = editable(); if (!x) break; const t = TR[ui.trk]; x.pats[ui.pat][t.id] = Array(16).fill(t.type === "drum" ? 0 : -1); drawEditor(); edited(); api.sfx("whoosh"); break; }
       case "copyab": { const x = editable(); if (!x) break; api.confirm("Copy A into B?", "Pattern B (chorus) will become a copy of A. Then change it to make your chorus special.", "Copy", "Cancel").then(ok => { if (!ok || !alive) return; x.pats.B = JSON.parse(JSON.stringify(x.pats.A)); saveSongs(); api.sfx("good"); render(); }); break; }
       case "genre": { const x = editable(); if (!x) break; api.confirm("Switch to " + GENRES[b.dataset.g].name + "?", "This gives your song a fresh " + GENRES[b.dataset.g].name + " beat. Your lyrics stay.", "Let's go!", "Cancel").then(ok => { if (!ok || !alive) return; applyGenre(x, b.dataset.g, true); saveSongs(); api.sfx("good"); api.confetti(30); render(); play("loop"); }); break; }
-      case "newsong": case "newg": { const ov = b.closest(".ov,.wel"); if (ov) ov.remove(); makeSong(b.dataset.g); prog.onboard = true; saveProg(); ui.tab = "beats"; ui.sub = "pat"; ui.pat = "A"; ui.trk = "k"; ui.line = 0; saveUI(); render(); api.sfx("good"); api.confetti(40); play("loop"); break; }
+      case "newsong": case "newg": { const ov = b.closest(".ov,.wel"); if (ov) ov.remove(); makeSong(b.dataset.g); prog.onboard = true; if (prog.intro < 1) prog.intro = 1; saveProg(); ui.tab = "beats"; ui.sub = "pat"; ui.pat = "A"; ui.trk = "k"; ui.line = 0; saveUI(); render(); api.sfx("good"); api.confetti(40); play("loop"); break; }
       case "newpick": genrePicker("New song"); api.sfx("tap"); break;
       case "ovx": { const ov = b.closest(".ov"); if (ov) ov.remove(); S.avCv = null; if (ui.tab === "video") render(); break; }
       case "arr": { const x = editable(); if (!x) break; const i = +b.dataset.i; while (x.arr.length <= i) x.arr.push(""); const c = x.arr[i]; x.arr[i] = c === "A" ? "B" : c === "B" ? "" : "A"; while (x.arr.length && !x.arr[x.arr.length - 1]) x.arr.pop(); if (!x.arr.length) x.arr = ["A"]; saveSongs(); viewSetup(); checkArch(); api.sfx("pop"); break; }
@@ -10754,6 +10970,19 @@ const CSS=`
 .app-story .book .pill.all{background:linear-gradient(135deg,#f59e0b,#ec4899)}
 .app-story .book .ribbon{position:absolute;top:0;left:22px;z-index:3;width:16px;height:30px;background:#ef4444;clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)}
 .app-story .foot-note{text-align:center;color:#a995cc;font-size:14px;margin:26px 10px 0;line-height:1.4}
+.app-story .feat{position:relative;border-radius:22px;overflow:hidden;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 32px rgba(0,0,0,.4);margin:4px 0 22px;animation:story-vin .5s both}
+.app-story .feat .fc{position:relative;display:block;width:100%;height:min(30vh,210px);min-height:150px;--es:.85}
+.app-story .feat .fc::after{content:"";position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(transparent,#2a1a45);z-index:2;pointer-events:none}
+.app-story .feat .fb{padding:0 16px 16px;margin-top:-6px;position:relative;z-index:3}
+.app-story .feat h2{margin:0 0 6px;font:700 25px/1.1 ${SERIF}}
+.app-story .feat p{margin:0 0 14px;color:#ddd0f2;font:15.5px/1.4 ${SERIF};display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.app-story .feat .bbtn{width:100%;min-height:58px;font-size:19px}
+.app-story .more-h{margin:0 4px 12px;color:#a995cc;font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.app-story .quiet .book{opacity:.62;filter:saturate(.75)}
+.app-story .quiet .slot::after{opacity:.6}
+.app-story .tip{position:absolute;left:50%;bottom:calc(var(--app-bottom) + 10px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);text-align:center;font-size:14px;font-weight:700;color:#6b4f30;background:#fde7b0;padding:8px 14px;border-radius:16px;box-shadow:0 6px 16px rgba(90,60,20,.18);pointer-events:none;transition:opacity .4s;z-index:3}
+.app-story .tip.off{opacity:0}
+.app-story .stb.hide{visibility:hidden}
 /* book page */
 .app-story .bk{background:linear-gradient(#1f1434,#110a1e)}
 .app-story .bk-cover{position:relative;height:38%;min-height:210px;flex:none;--es:1}
@@ -10935,14 +11164,21 @@ Phone.register({
   }
   function getRun(bid){const r=api.store.get("run_"+bid,null);if(!validRun(BK[bid],r))return null;r.h=Array.isArray(r.h)?r.h:[];["co","ki","cl"].forEach(k=>r.st[k]=+r.st[k]||0);return r;}
 
-  /* ---------- onboarding ---------- */
+  /* ---------- first-time flag ----------
+     "played" = finished at least one ending. Older saves (any ending, any read, or the old intro seen) count as played. */
+  if(api.store.get("played",null)===null){
+    const had=api.store.get("intro",false)||BOOKS.some(b=>foundN(prog,b)>0||prog[b.id].r>0||api.store.get("run_"+b.id,null));
+    api.store.set("played",!!had);
+    if(had){api.store.set("statTip",true);api.store.set("lockTip",true);}
+  }
+  const played=()=>!!api.store.get("played",false);
+
+  /* ---------- how to play (short) ---------- */
   function onboarding(){
     const ov=el("div","ov",`<div class="obc"><div class="big">📚✨</div><h3>${esc(name())}, you're the hero</h3>
-      <div class="obl"><b>👆</b><span>Read each scene, then choose what happens next. Tap the page to skip ahead.</span></div>
-      <div class="obl"><b>🦁</b><span>Choices build <strong>Courage</strong>, <strong>Kindness</strong> and <strong>Cleverness</strong>. Some give you items.</span></div>
-      <div class="obl"><b>🔒</b><span>Those unlock special choices later. Locked ones show what you need, so read again!</span></div>
-      <div class="obl"><b>🃏</b><span>Collect every ending card. Each book hides a secret ending.</span></div>
-      <button class="bbtn pri">Start reading</button></div>`);
+      <div class="obl"><b>👆</b><span>Read, then pick what you do next.</span></div>
+      <div class="obl"><b>🃏</b><span>Every choice changes the ending. Find them all!</span></div>
+      <button class="bbtn pri">Got it</button></div>`);
     ov.querySelector(".bbtn").onclick=e=>{e.stopPropagation();api.store.set("intro",true);api.sfx("good");ov.remove();};
     root.appendChild(ov);
   }
@@ -10951,32 +11187,40 @@ Phone.register({
   function shelfView(){
     api.setDark(false);api.store.set("view",{v:"shelf"});prog=loadProg(api);
     const tot=BOOKS.reduce((n,b)=>n+foundN(prog,b),0);
-    const v=el("div","v shelf",`<div class="sh-hd"><div><h1>Stories</h1><p>Choose your story, ${esc(name())}</p></div><button class="hb help" aria-label="How to play">?</button></div>
-      <div class="sh-body ui-scroll"><div class="meter"><b>🃏 Endings ${tot}/${TOTAL_END}</b><div class="bar"><i style="width:${Math.round(tot/TOTAL_END*100)}%"></i></div></div>
-      <div class="contw"></div><div class="books"></div>
-      <div class="foot-note">Every choice changes the story.<br>Every book hides a secret ending.</div></div>`);
+    const vet=played();
     const last=api.store.get("lastRun",null);
     const withRun=(BK[last]?[BK[last]]:[]).concat(BOOKS).find(b=>getRun(b.id));
-    if(withRun){const r=getRun(withRun.id);const sc=withRun.scenes[r.s];
+    const v=el("div","v shelf",`<div class="sh-hd"><div><h1>Stories</h1><p>${vet?"Choose your story, ":"You're the hero, "}${esc(name())}</p></div>${vet?'<button class="hb help" aria-label="How to play">?</button>':""}</div>
+      <div class="sh-body ui-scroll">${vet?`<div class="meter"><b>🃏 Endings ${tot}/${TOTAL_END}</b><div class="bar"><i style="width:${Math.round(tot/TOTAL_END*100)}%"></i></div></div>`:""}
+      <div class="contw"></div>${vet?"":'<div class="more-h">More stories</div>'}<div class="books${vet?"":" quiet"}"></div>
+      ${vet?'<div class="foot-note">Every choice changes the story.<br>Every book hides a secret ending.</div>':""}</div>`);
+    let featId=null;
+    if(!vet){
+      /* first visit: one featured book with one big button */
+      const fb=withRun||BOOKS[0];featId=fb.id;const r=withRun?getRun(fb.id):null;
+      const f=el("div","feat",`<div class="fc">${artHtml(fb.cover,true)}</div><div class="fb"><h2>${esc(fb.title)}</h2><p>${esc(fb.blurb)}</p><button class="bbtn pri start">${r?"Keep reading":"Start reading"}</button></div>`);
+      const go=()=>{api.sfx("open");api.haptic(10);api.store.set("intro",true);readerView(fb.id,!r);};
+      $(".start",f).onclick=e=>{e.stopPropagation();go();};$(".fc",f).onclick=go;
+      $(".contw",v).appendChild(f);
+    }else if(withRun){const r=getRun(withRun.id);const sc=withRun.scenes[r.s];
       const c=el("button","cont",`<div class="mini">${artHtml(sc.a,true)}</div><div><small>Continue reading</small><b>${esc(withRun.title)}</b><span>${esc(sc.n)}</span></div><div class="go">▶</div>`);
       c.onclick=()=>{api.sfx("open");readerView(withRun.id,false);};$(".contw",v).appendChild(c);}
-    BOOKS.forEach((b,i)=>{const f=foundN(prog,b),n=b.eKeys.length,run=getRun(b.id);
-      const s=el("div","slot");const bt=el("button","book",`${artHtml(b.cover,true)}<div class="spine"></div>${run?'<div class="ribbon"></div>':""}<div class="pill${f===n?" all":""}">${f===n?"★ ":""}${f}/${n}</div><div class="ttl">${esc(b.title)}</div>`);
+    BOOKS.forEach((b,i)=>{if(b.id===featId)return;const f=foundN(prog,b),n=b.eKeys.length,run=getRun(b.id);
+      const s=el("div","slot");const bt=el("button","book",`${artHtml(b.cover,true)}<div class="spine"></div>${run?'<div class="ribbon"></div>':""}${vet?`<div class="pill${f===n?" all":""}">${f===n?"★ ":""}${f}/${n}</div>`:""}<div class="ttl">${esc(b.title)}</div>`);
       bt.style.animationDelay=(i*.07)+"s";bt.onclick=()=>{api.sfx("open");api.haptic(8);bookView(b.id);};s.appendChild(bt);$(".books",v).appendChild(s);});
-    $(".help",v).onclick=()=>{api.sfx("tap");onboarding();};
+    const hb=$(".help",v);if(hb)hb.onclick=()=>{api.sfx("tap");onboarding();};
     show(v);
-    if(!api.store.get("intro",false))later(onboarding,450);
   }
 
   /* ---------- book page ---------- */
   function bookView(bid,tab){
     const b=BK[bid];api.setDark(false);api.store.set("view",{v:"book",b:bid});prog=loadProg(api);const P=prog[bid];
-    const run=getRun(bid);const f=foundN(prog,b),seen=b.ids.filter(i=>P.s[i]).length;
+    const run=getRun(bid);const f=foundN(prog,b),seen=b.ids.filter(i=>P.s[i]).length;const vet=played();
     const v=el("div","v bk",`<div class="bk-cover">${artHtml(b.cover)}<div class="tb"><button class="ib back" aria-label="Back to shelf">‹</button></div><h2>${esc(b.title)}</h2></div>
       <div class="bk-body ui-scroll"><p class="blurb">${esc(b.blurb)}</p>
-      <div class="facts"><span>🃏 Endings ${f}/${b.eKeys.length}</span><span>🗺️ Scenes ${seen}/${b.ids.length}</span><span>📖 Reads ${P.r}</span></div>
+      ${vet?`<div class="facts"><span>🃏 Endings ${f}/${b.eKeys.length}</span><span>🗺️ Scenes ${seen}/${b.ids.length}</span><span>📖 Reads ${P.r}</span></div>`:""}
       <div class="row">${run?'<button class="bbtn pri go">Continue</button><button class="bbtn restart">Start over</button>':'<button class="bbtn pri go">'+(P.r?"Read again":"Begin the story")+"</button>"}</div>
-      <div class="tabs"><button data-t="cards">Ending cards</button><button data-t="map">Story map</button></div><div class="tabc"></div></div>`);
+      ${vet?'<div class="tabs"><button data-t="cards">Ending cards</button><button data-t="map">Story map</button></div>':""}<div class="tabc"></div></div>`);
     $(".back",v).onclick=()=>{api.sfx("close");shelfView();};
     $(".go",v).onclick=()=>{api.sfx("open");api.haptic(10);readerView(bid,!run);};
     const rs=$(".restart",v);if(rs)rs.onclick=async()=>{api.sfx("tap");const ok=await api.confirm("Start over?","Your place in this story will be lost. Endings you found stay in your collection.","Start over","Keep reading");if(ok&&alive&&cur===v)readerView(bid,true);};
@@ -10986,7 +11230,7 @@ Phone.register({
     tabc.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest("[data-e]");if(c){api.sfx("pop");zoomCard(b,c.dataset.e);return;}
       const m=e.target.closest&&e.target.closest("[data-n]");if(m){const id=m.getAttribute("data-n");const sc=b.scenes[id];api.sfx("tap");
         if(P.s[id])api.toast((sc.end?"🃏 ":"📍 ")+(sc.end?b.endings[sc.end].t:sc.n));else api.toast(sc.end?"An ending you haven't found yet":"A scene you haven't explored yet");}});
-    setTab(tab||api.store.get("tab","cards"));
+    if(vet)setTab(tab||api.store.get("tab","cards"));
     show(v);
   }
   function cardsHtml(b){const P=prog[b.id],open=secretOpen(prog,b);
@@ -11024,14 +11268,15 @@ Phone.register({
     const saveRun=()=>{api.store.set("run_"+bid,run);api.store.set("lastRun",bid);};
     saveRun();api.store.set("view",{v:"read",b:bid});
     const v=el("div","v rd",`<div class="bn"></div><div class="tb"><button class="ib back" aria-label="Back">‹</button><div class="chap"></div><button class="stb" aria-label="Your stats"></button></div>
-      <div class="pp"><div class="gains"></div><div class="tx ui-scroll"></div><div class="skip off">Tap to skip ›</div><div class="foot"></div></div>`);
-    const bn=$(".bn",v),tx=$(".tx",v),pp=$(".pp",v),chap=$(".chap",v),stb=$(".stb",v),skip=$(".skip",v),gains=$(".gains",v);
+      <div class="pp"><div class="gains"></div><div class="tx ui-scroll"></div><div class="${played()?"skip":"tip"} off">${played()?"Tap to skip ›":"Tap to keep reading, then pick what you do"}</div><div class="foot"></div></div>`);
+    const bn=$(".bn",v),tx=$(".tx",v),pp=$(".pp",v),chap=$(".chap",v),stb=$(".stb",v),skip=$(".skip,.tip",v),gains=$(".gains",v);
     let revealed=true,busy=false,curArt="",inv=null,endInfo=null;
     const has=k=>{const m=/^(co|ki|cl)(\d)$/.exec(k);return m?run.st[m[1]]>=+m[2]:run.it.includes(k);};
     const meets=n=>n==="secret"?secretOpen(prog,b):has(n);
     const fmt=t=>fmtText(t,has,name());
     function needLabel(n,ok){if(n==="secret")return ok?"Secret path":"every other ending";const m=/^(co|ki|cl)(\d)$/.exec(n);if(m)return STAT[m[1]][0]+" "+STAT[m[1]][1]+" "+m[2];const it=b.items[n]||["🎒",n];return it[0]+" "+it[1];}
     function lockMsg(n){if(n==="secret")return "Find every other ending in this book first";const m=/^(co|ki|cl)(\d)$/.exec(n);if(m)return "Earlier choices build "+STAT[m[1]][1]+". Try another path!";return "Find "+(b.items[n]||["",n])[1]+" somewhere in this story";}
+    if(!api.store.get("statTip",false))stb.classList.add("hide");
     function statsTxt(){stb.innerHTML=`${STAT.co[0]}${run.st.co} ${STAT.ki[0]}${run.st.ki} ${STAT.cl[0]}${run.st.cl}${run.it.length?" 🎒"+run.it.length:""}`;}
     function setArt(spec){if(spec===curArt)return;curArt=spec;const old=[...bn.children];bn.insertAdjacentHTML("beforeend",artHtml(spec));const nu=bn.lastElementChild;
       if(old.length){nu.classList.add("fade");later(()=>nu.classList.remove("fade"),40);later(()=>old.forEach(o=>o.remove()),900);}}
@@ -11058,11 +11303,13 @@ Phone.register({
       sc.c.forEach((c,i)=>{const ok=!c.need||meets(c.need);const bt=el("button","c"+(c.need?(ok?" sp":" lock"):""));bt.style.animationDelay=(i*.09)+"s";
         bt.innerHTML=`<span class="ci"><span class="k">${ok?String.fromCharCode(65+i):"🔒"}</span><span class="ct">${fmt(c.t)}${c.need?`<br><span class="tag">${ok?"✨ ":"Needs: "}${esc(needLabel(c.need,ok))}</span>`:""}</span>${ok&&c.need?'<span class="shine"></span>':""}</span>`;
         bt.onclick=e=>{e.stopPropagation();choose(c,bt,ok,ch);};ch.appendChild(bt);});
-      tx.appendChild(ch);later(()=>follow(ch),80,true);}
+      tx.appendChild(ch);later(()=>follow(ch),80,true);
+      if(sc.c.some(c=>c.need)&&!api.store.get("lockTip",false)){api.store.set("lockTip",true);later(()=>api.toast("✨ Some choices need a power or an item you found"),900,true);}}
     function applyFx(fx){const out=[];String(fx||"").split(",").filter(Boolean).forEach(f=>{
       if(f[0]==="+"){const id=f.slice(1);if(!run.it.includes(id)){run.it.push(id);const it=b.items[id]||["🎒",id];out.push(["pop","🎒 Got "+it[0]+" "+it[1]]);}}
       else{const m=/^(co|ki|cl)(\d)?$/.exec(f);if(!m)return;const n=m[2]?+m[2]:1;const before=run.st[m[1]];run.st[m[1]]=Math.min(MAXST,before+n);if(run.st[m[1]]>before)out.push(["good","+"+(run.st[m[1]]-before)+" "+STAT[m[1]][0]+" "+STAT[m[1]][1]]);}});return out;}
-    function showGains(list){list.forEach((g,i)=>later(()=>{const n=el("div","gn");n.textContent=g[1];gains.appendChild(n);api.sfx(g[0]);stb.classList.remove("bump");void stb.offsetWidth;stb.classList.add("bump");later(()=>n.remove(),2700);},250+i*420));}
+    function showGains(list){
+      if(list.length&&!api.store.get("statTip",false)){api.store.set("statTip",true);later(()=>{stb.classList.remove("hide");api.toast("Choices build 🦁 Courage, 💗 Kindness and 💡 Cleverness");},250+list.length*420);}list.forEach((g,i)=>later(()=>{const n=el("div","gn");n.textContent=g[1];gains.appendChild(n);api.sfx(g[0]);stb.classList.remove("bump");void stb.offsetWidth;stb.classList.add("bump");later(()=>n.remove(),2700);},250+i*420));}
     function choose(c,bt,ok,ch){
       if(busy)return;closeInv();
       if(!ok){const ci=bt.firstChild;ci.classList.remove("shake");void ci.offsetWidth;ci.classList.add("shake");api.sfx("bad");api.haptic(25);api.toast(lockMsg(c.need));return;}
@@ -11078,13 +11325,15 @@ Phone.register({
     }
     function recordEnding(k){const P=prog[bid];const wasOpen=secretOpen(prog,b);const isNew=!P.e[k];
       if(isNew)P.e[k]=Date.now();saveP();api.store.del("run_"+bid);
-      endInfo={k,isNew,justOpened:!wasOpen&&secretOpen(prog,b)&&!P.e.secret,complete:isNew&&foundN(prog,b)===b.eKeys.length};
+      const firstEnd=!played();if(firstEnd){api.store.set("played",true);api.store.set("statTip",true);api.store.set("lockTip",true);}
+      endInfo={k,isNew,firstEnd,justOpened:!wasOpen&&secretOpen(prog,b)&&!P.e.secret,complete:isNew&&foundN(prog,b)===b.eKeys.length};
       if(isNew){api.gems.add((b.endings[k].k==="secret"?15:5)+(endInfo.complete?25:0));if(endInfo.complete)later(()=>api.banner("Every ending found in "+b.short+"!"),2200);}
       checkAch();}
-    function showEnding(){const {k,isNew,justOpened,complete}=endInfo;const E=b.endings[k],K=KIND[E.k],sec=E.k==="secret",P=prog[bid];
+    function showEnding(){const {k,isNew,justOpened,complete,firstEnd}=endInfo;const E=b.endings[k],K=KIND[E.k],sec=E.k==="secret",P=prog[bid];
       const f=foundN(prog,b),n=b.eKeys.length;
       let note="";
-      if(complete)note=`<div class="note gold">🏆 You found every ending in this story! +25 💎</div>`;
+      if(firstEnd)note=`<div class="note gold">🃏 Your first ending card! Read again and choose differently to find more.</div>`;
+      else if(complete)note=`<div class="note gold">🏆 You found every ending in this story! +25 💎</div>`;
       else if(justOpened)note=`<div class="note gold">✨ A secret path has opened somewhere in this story. Read again and look for a choice that was locked before.</div>`;
       else{const hid=b.nonSec.filter(x=>!P.e[x]);if(hid.length){const h=b.endings[hid[(Math.random()*hid.length)|0]];note=`<div class="note">🔎 Still hidden: a ${KIND[h.k][0].toLowerCase()}. Hint: ${esc(h.h)}</div>`;}
         else if(!P.e.secret)note=`<div class="note gold">✨ The secret path is open. ${esc(b.endings.secret.h)}</div>`;}
@@ -11392,7 +11641,7 @@ function placeNear(w, s, t) { // deterministic: the cell of type t closest to a 
 
 /* ---------- small helpers ---------- */
 function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
-function defMeta() { return { found: {}, cr: 0, cur: 0, slots: 1, q: [], tut: 0, coach: 0, perk: { big: 0, rings: 0, atm: [0] }, cnt: { rb: 0, au: 0, mc: 0, rd: 0, si: 0 }, msg: {}, bs: 1, qd: 0 }; }
+function defMeta() { return { found: {}, cr: 0, cur: 0, slots: 1, q: [], tut: 0, coach: 0, perk: { big: 0, rings: 0, atm: [0] }, cnt: { rb: 0, au: 0, mc: 0, rd: 0, si: 0 }, msg: {}, bs: 1, qd: 0, lv: 0 }; }
 function fixMeta(m) {
   const d = defMeta(); if (!m || typeof m !== "object") return d;
   for (const k in d) if (m[k] == null || typeof m[k] !== typeof d[k]) m[k] = d[k];
@@ -11560,9 +11809,14 @@ Phone.register({
     if (!cssDone) { const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st); cssDone = true; }
     const timers = new Set();
     const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
-    const meta = fixMeta(api.store.get("meta", null));
+    const rawMeta = api.store.get("meta", null);
+    const oldSave = !!(rawMeta && typeof rawMeta === "object" && rawMeta.lv == null);
+    const meta = fixMeta(rawMeta);
+    // lv 9 = everything shown. Players who saved before this version count as "played once".
+    if (oldSave) meta.lv = 9;
     let world = decW(api.store.get("w" + meta.cur, null));
     let firstRun = !world;
+    if (!firstRun && !rawMeta) meta.lv = 9;
     if (!world) { world = newWorld(api.name() + "'s World"); }
 
     /* ---------- DOM ---------- */
@@ -11709,12 +11963,14 @@ Phone.register({
       elGoal.classList.toggle("ready", ready); elGoal.textContent = ready ? "🎯 Claim goal!" : "🎯 Goals";
       meta.qd = ready ? 1 : 0;
       elLaunch.classList.toggle("on", !!(world.rr && !world.moon && !rocket));
+      reveal();
     }
     function bump(el) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
     function renderTools() {
       root.querySelectorAll(".pp-tab").forEach(b => b.classList.toggle("on", +b.dataset.tab === tab && !spinMode));
       elSpin.classList.toggle("on", spinMode);
-      const list = tab === 0 ? TERR : WEA; elTools.style.gridTemplateColumns = "repeat(" + (tab === 0 ? 6 : 4) + ",1fr)";
+      if (tab === 0 && !rev(1) && tool[0] > 2) tool[0] = 1;
+      const list = tab === 0 ? (rev(1) ? TERR : TERR.slice(0, 3)) : WEA; elTools.style.gridTemplateColumns = "repeat(" + list.length + ",1fr)";
       elTools.innerHTML = "";
       list.forEach((t, k) => {
         const b = document.createElement("button"); b.className = "pp-tool" + (!spinMode && tool[tab] === k ? " on" : "");
@@ -11725,17 +11981,33 @@ Phone.register({
       });
       const sz = [8, 13, 19][meta.bs | 0]; const dot = elSize.firstChild; dot.style.width = sz + "px"; dot.style.height = sz + "px";
       const tb = root.querySelector('.pp-tab[data-tab="1"]'); if (tb) tb.classList.toggle("hl", meta.coach === 1);
-      coach();
+      reveal(); coach();
     }
     root.querySelectorAll(".pp-tab").forEach(b => b.onclick = () => { tab = +b.dataset.tab; spinMode = false; api.sfx("tap"); renderTools(); });
     elSpin.onclick = () => { spinMode = !spinMode; api.sfx("tap"); renderTools(); if (spinMode) api.toast("Drag to spin. Tap to look closer."); };
     elSize.onclick = () => { const max = meta.perk.big ? 3 : 2; meta.bs = ((meta.bs | 0) + 1) % max; saveMeta(); api.sfx("tap"); renderTools(); api.toast(["Small", "Medium", "Giant"][meta.bs] + " brush"); };
+    /* first-time reveal: show tools a little at a time (meta.lv 9 = all shown) */
+    function rev(k) { return meta.lv >= 9 || meta.coach >= k; }
+    function reveal() {
+      const show = (el, on) => { if (el) el.style.display = on ? "" : "none"; };
+      show(q(".pp-tabs"), rev(1));
+      show(elSize, rev(3)); show(elSpin, rev(3));
+      show(q(".pp-meter"), rev(3)); show(elTip, rev(3));
+      show(q(".pp-cry"), rev(4) || meta.cr > 0);
+      show(q(".pp-jr"), rev(4) || nFound(meta) > 0);
+      show(elGoal, rev(4));
+    }
     function coach() {
-      const msgs = ["Tap 🌱 Land, then paint a continent on your planet!", "Nice! Now open ☁️ Weather and paint 🌧️ Rain on your land.", "Now add ☀️ Sun over the wet land to make it grow!", "Drag outside the planet (or use ✋) to spin it. Can you discover all " + NSP + " species?"];
+      const msgs = ["Drag on the planet to paint land", "Nice! Now open ☁️ Weather and paint 🌧️ Rain on your land.", "Now add ☀️ Sun over the wet land to make it grow!", "Drag outside the planet (or use ✋) to spin it. Can you discover all " + NSP + " species?"];
       const on = !ov.firstChild && meta.tut && meta.coach < 4;
       elCoach.classList.toggle("on", on); elCoach.classList.toggle("tap", on && meta.coach === 3); if (on) elCoach.textContent = msgs[meta.coach];
     }
-    function coachStep(n) { if (meta.coach === n) { meta.coach = n + 1; saveMeta(); api.sfx("good"); renderTools(); if (n === 3) later(() => { if (meta.coach === 4) coach(); }, 10); } }
+    function coachStep(n) {
+      if (meta.coach !== n) return;
+      meta.coach = n + 1; if (n === 3) meta.lv = 9; saveMeta(); api.sfx("good"); renderTools();
+      if (n === 2 && meta.lv < 9) later(() => api.toast("🙂 Your planet's mood is at the top. Tap it to see why."), 1200);
+      if (n === 3) { api.toast("📖 Journal and 🎯 Goals are open now!"); later(() => { if (meta.coach === 4) coach(); }, 10); }
+    }
     elCoach.onclick = () => { if (meta.coach === 3) coachStep(3); };
 
     /* ---------- saving ---------- */
@@ -11821,7 +12093,7 @@ Phone.register({
     }
     function ensureQuests() {
       while (meta.q.length < 3) meta.q.push(makeQuest(s, meta, hp.h, meta.q.map(x => x.k)));
-      for (const x of meta.q) { if (!x.dn && questProg(x, s, meta, hp.h) >= x.tg) { x.dn = 1; api.toast("🎯 Goal complete! Tap Goals to claim."); api.sfx("good"); saveMeta(); } }
+      for (const x of meta.q) { if (!x.dn && questProg(x, s, meta, hp.h) >= x.tg) { x.dn = 1; if (rev(4)) api.toast("🎯 Goal complete! Tap Goals to claim."); api.sfx("good"); saveMeta(); } }
       refreshHud();
     }
 
@@ -12459,16 +12731,8 @@ Phone.register({
     document.addEventListener("visibilitychange", onVis);
     resize(); refreshColors(); renderTools(); refreshStats(); ensureQuests();
     if (firstRun) {
-      saveWorld(false);
-      const intro = () => {
-        const m = modal('<div class="e">🪐</div><h3>Pocket Planet</h3><p>This tiny world is yours to grow.</p><div class="rows"><div><i>🌱</i><span>Paint land, ocean, forests, peaks, sand and ice.</span></div><div><i>🌧️</i><span>Add rain and sun to make plants spread.</span></div><div><i>🦌</i><span>Discover ' + NSP + ' species, grow cities, and launch a rocket!</span></div></div>', "Let's go!", async () => {
-          const nm = await api.input("Name your planet", "Planet name", NAMES[(Math.random() * NAMES.length) | 0], 18);
-          if (!alive) return; if (nm) world.name = nm; meta.tut = 1; saveWorld(false); refreshHud(); renderTools();
-          api.sfx("win"); api.toast("Welcome to " + world.name + "!");
-        });
-        return m;
-      };
-      intro();
+      // No intro card or naming step: the planet is auto-named; tap the name to rename it later.
+      meta.tut = 1; saveWorld(false); renderTools();
     } else {
       if (!meta.tut) meta.tut = 1;
       const away = Date.now() - world.seen, n = Math.min(OFF_CAP, Math.floor(away / OFF_TICK));
