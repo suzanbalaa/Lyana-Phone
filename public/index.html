@@ -100,7 +100,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .lock .lk-date{font-size:20px;font-weight:600;opacity:.9;text-shadow:0 1px 4px rgba(0,0,0,.25)}
 .lock .lk-time{font-size:92px;font-weight:700;letter-spacing:-2px;line-height:1;margin-top:2px;text-shadow:0 2px 10px rgba(0,0,0,.2)}
 .lock .lk-notes{width:100%;padding:0 12px;margin-top:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:22px}
-.lock .lk-note{background:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:20px;padding:11px 13px;display:flex;gap:11px;align-items:center;font-size:14px;animation:pop .5s backwards}
+.lock .lk-note{cursor:pointer;background:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:20px;padding:11px 13px;display:flex;gap:11px;align-items:center;font-size:14px;animation:pop .5s backwards}
 .lock .lk-note .b-ic{width:36px;height:36px;border-radius:9px;flex:none;display:grid;place-items:center}
 .lock .lk-note .b-ic svg{width:24px;height:24px}
 .lock .lk-hint{margin-bottom:calc(var(--safe-bottom) + 12px);font-size:15px;opacity:.85;animation:breathe 2.4s ease-in-out infinite;display:flex;flex-direction:column;align-items:center;gap:10px}
@@ -337,13 +337,13 @@ function showLock(){
   $(".lk-date",lk).textContent=d.toLocaleDateString("en",{weekday:"long",month:"long",day:"numeric"});
   $(".lk-time",lk).textContent=fmtTime(d);
   const notes=$(".lk-notes",lk);let n=0;
-  ORDER.forEach(id=>{const a=APPS[id];if(!a.lockNote||n>=3||sys.hidden.includes(id))return;let s=null;try{s=a.lockNote(makeApi(id));}catch(e){}if(!s)return;n++;const x=el("div","lk-note");x.style.animationDelay=(0.25+n*0.12)+"s";x.innerHTML='<div class="b-ic"></div><div><b style="display:block;font-size:13px;opacity:.85"></b><span></span></div>';const ic=$(".b-ic",x);ic.style.background=a.icon.bg;ic.innerHTML=a.icon.svg;$("b",x).textContent=a.name;$("span",x).textContent=s;notes.appendChild(x);});
+  ORDER.forEach(id=>{const a=APPS[id];if(!a.lockNote||n>=3||sys.hidden.includes(id))return;let s=null;try{s=a.lockNote(makeApi(id));}catch(e){}if(!s)return;n++;const x=el("div","lk-note");x.dataset.app=id;x.style.animationDelay=(0.25+n*0.12)+"s";x.innerHTML='<div class="b-ic"></div><div><b style="display:block;font-size:13px;opacity:.85"></b><span></span></div>';const ic=$(".b-ic",x);ic.style.background=a.icon.bg;ic.innerHTML=a.icon.svg;$("b",x).textContent=a.name;$("span",x).textContent=s;notes.appendChild(x);});
   device.appendChild(lk);$("#home").classList.add("away");
-  let y0=null,dy=0;
+  let y0=null,dy=0,tapNote=null;
   const go=()=>{sfx("unlock");haptic(12);lk.style.transition="";lk.classList.add("gone");$("#home").classList.remove("away");setTimeout(()=>lk.remove(),500);};
-  lk.addEventListener("pointerdown",e=>{y0=e.clientY;dy=0;lk.style.transition="none";});
+  lk.addEventListener("pointerdown",e=>{y0=e.clientY;dy=0;tapNote=e.target.closest&&e.target.closest(".lk-note");lk.style.transition="none";});
   lk.addEventListener("pointermove",e=>{if(y0==null)return;dy=Math.max(0,y0-e.clientY);lk.style.transform="translateY("+(-dy)+"px)";});
-  const up=()=>{if(y0==null)return;y0=null;lk.style.transition="";if(dy>70||dy<6)go();else lk.style.transform="";};
+  const up=()=>{if(y0==null)return;y0=null;lk.style.transition="";if(dy>70||dy<6){const nt=dy<6&&tapNote;go();/* tap a notification: open that app, like a real phone */if(nt&&APPS[nt.dataset.app])setTimeout(()=>openApp(nt.dataset.app,nt),180);}else lk.style.transform="";};
   lk.addEventListener("pointerup",up);lk.addEventListener("pointercancel",up);
 }
 
