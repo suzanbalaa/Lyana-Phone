@@ -243,6 +243,7 @@ function makeApi(id){
     id,
     store:{get:(k,d)=>jget(ns+k,d),set:(k,v)=>jset(ns+k,v),del:k=>{try{LS.removeItem(K+ns+k);}catch(e){}}},
     name:()=>sys.name||"Friend",
+    open:t=>{if(t!==id&&APPS[t]&&!sys.hidden.includes(t))setTimeout(()=>openApp(t),60);},
     sfx,haptic,toast,confetti,banner:t=>banner(id,t),
     confirm:confirmBox,input:inputBox,
     gems:{get:()=>sys.gems,add:(n,why)=>{n=Math.round(n);if(!n)return;sys.gems=Math.max(0,sys.gems+n);saveSys();gemFly(n);if(n>0)sfx("coin");renderWidget();},spend:n=>{if(sys.gems<n){toast("You need "+n+" 💎");sfx("bad");return false;}sys.gems-=n;saveSys();gemFly(-n);renderWidget();return true;}},
@@ -12748,6 +12749,200 @@ Phone.register({
       document.removeEventListener("visibilitychange", onVis);
       try { saveWorld(true); } catch (e) { }
     };
+  }
+});
+
+})();
+</script>
+<script>
+/* app: messages */
+(function(){
+/* Messages: pretend texts from the phone's own games. Two new messages each day, each with a small
+   challenge and a button that opens that game. Nothing is sent anywhere: it is all on this phone. */
+const ID = "messages";
+const THREADS = {
+  quiz:    { who: "Ziggy Zing", from: "Quiz Show", av: "🎤", col: "#8b5cf6" },
+  house:   { who: "Professor Hoot", from: "Dream Home", av: "🦉", col: "#f97362" },
+  agent:   { who: "Agent HQ", from: "Agent", av: "🕶️", col: "#334155" },
+  runway:  { who: "Runway", from: "Runway", av: "👗", col: "#ec4899" },
+  cafe:    { who: "Pet Café", from: "Pet Café", av: "🐾", col: "#f59e0b" },
+  island:  { who: "Island Guide", from: "Escape", av: "🏝️", col: "#0ea5e9" },
+  planet:  { who: "Planet Lab", from: "Planet", av: "🪐", col: "#22c55e" },
+  mystery: { who: "Mystery Desk", from: "Mystery", av: "🔍", col: "#6366f1" },
+  studio:  { who: "Beat Studio", from: "Studio", av: "🎧", col: "#14b8a6" },
+  story:   { who: "Story Corner", from: "Stories", av: "📖", col: "#a855f7" }
+};
+/* [game, text, auto-reply after "On it!"]  {name} becomes her name. */
+const MSGS = [
+  ["quiz", "Pop quiz time, {name}! Can you get 5 right in a row in Solo practice? My bowtie believes in you.", "YES! The lights are blinking just for you!"],
+  ["house", "Hoo-hoo! My reading nook needs to feel cosy. Could you design one room today?", "Wonderful! I'll put the kettle on."],
+  ["agent", "Agent {name}, a secret message is waiting. Crack one code before bedtime.", "Copy that. HQ is proud of you."],
+  ["runway", "Today's theme is out! Make one outfit and send it down the runway.", "Can't wait to see it! ✨"],
+  ["cafe", "Pet Café is busy today! Can you keep everyone happy?", "The kittens are cheering for you!"],
+  ["island", "The tide is out. A good day to explore one more spot on the island.", "Pack snacks! Good luck, explorer."],
+  ["planet", "Your tiny world misses you. Pop in and see how it's growing.", "Your planet is doing a happy wiggle."],
+  ["mystery", "Case of the Day is open. Can you crack it before dinner?", "I knew I could count on you, detective."],
+  ["studio", "Make a beat with at least 4 sounds. Bonus points for a silly one.", "Turn it up! 🎶"],
+  ["story", "Pick a story path you've never tried and see where it goes.", "Ooh, I wonder what happens!"],
+  ["quiz", "Challenge: play a quiz with someone at home. The winner picks the next game!", "Game on! May the best brain win."],
+  ["house", "Could you try a wallpaper you've never used before? I'm feeling bold.", "Bold and beautiful, just like you!"],
+  ["agent", "New training: try a code type you haven't cracked yet.", "Excellent. Training log updated."],
+  ["planet", "Can you give your planet something new today? We'll keep it top secret.", "Top secret. Our lips are sealed. 🤐"]
+];
+const NOPE = ["No rush! I'll be here.", "Okay! Maybe later then.", "Sure thing. Have fun!"];
+const PER_DAY = 2;
+const dayNo = () => { const d = new Date(); return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5); };
+const fill = (s, api) => s.replace(/\{name\}/g, api.name());
+/* which messages have arrived by day n (all days since first open, newest last) */
+function arrived(api) {
+  let first = api.store.get("first", null);
+  const today = dayNo();
+  if (first == null) { first = today; api.store.set("first", first); }
+  const out = [];
+  const startDay = Math.max(first, today - 13);
+  for (let d = startDay; d <= today; d++) for (let k = 0; k < PER_DAY; k++) {
+    const i = ((d - first) * PER_DAY + k) % MSGS.length;
+    out.push({ key: d + ":" + k, day: d, i, m: MSGS[i] });
+  }
+  return out;
+}
+function unreadCount(api) {
+  const seen = api.store.get("read", {});
+  return arrived(api).filter(x => !seen[x.key]).length;
+}
+
+Phone.register({
+  id: ID,
+  name: "Messages",
+  icon: { bg: "linear-gradient(#5eea7a,#16a34a)", svg: '<svg viewBox="0 0 40 40"><path d="M20 7c-8.3 0-15 5.5-15 12.3 0 3.9 2.2 7.4 5.7 9.6-.3 2.2-1.5 4.2-3.3 5.6 3.3.1 6.3-1.3 8.4-3.3 1.3.3 2.7.4 4.2.4 8.3 0 15-5.5 15-12.3S28.3 7 20 7z" fill="#fff"/></svg>' },
+  bg: "#ffffff",
+  darkStatus: true,
+  today(api) { const n = unreadCount(api); return n ? (n === 1 ? "1 new message" : n + " new messages") : null; },
+  lockNote(api) {
+    const seen = api.store.get("read", {});
+    const fresh = arrived(api).filter(x => !seen[x.key] && x.day === dayNo());
+    if (!fresh.length) return null;
+    const t = THREADS[fresh[fresh.length - 1].m[0]];
+    return t.who + ": " + fill(fresh[fresh.length - 1].m[1], api).slice(0, 34) + "…";
+  },
+  mount(root, api) {
+    if (!document.getElementById("msgcss")) {
+      const c = document.createElement("style"); c.id = "msgcss";
+      c.textContent = `
+.app-messages{display:flex;flex-direction:column;height:100%;background:#fff;color:#111}
+.app-messages .mh{padding:calc(var(--app-top) + 6px) 18px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #eee;background:rgba(255,255,255,.96)}
+.app-messages .mh h1{margin:0;font-size:30px;font-weight:800;flex:1}
+.app-messages .mh .bk{font-size:17px;color:#16a34a;font-weight:600;min-height:44px;padding:0 6px 0 0}
+.app-messages .mh .tt{flex:1;text-align:center;font-weight:700;font-size:17px;margin-right:50px}
+.app-messages .mh .tt small{display:block;font-weight:500;font-size:12px;color:#8e8e93}
+.app-messages .body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:var(--app-bottom)}
+.app-messages .row{display:flex;gap:12px;align-items:center;padding:12px 18px;width:100%;text-align:left;border-bottom:1px solid #f1f1f4;min-height:72px}
+.app-messages .row:active{background:#f4f4f6}
+.app-messages .av{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-size:26px;flex:none;color:#fff}
+.app-messages .row .tx{flex:1;min-width:0}
+.app-messages .row b{display:block;font-size:16px}
+.app-messages .row span{display:block;font-size:14px;color:#6b6b70;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-messages .row .dot{width:11px;height:11px;border-radius:50%;background:#16a34a;flex:none}
+.app-messages .empty{padding:60px 30px;text-align:center;color:#8e8e93;font-size:15px}
+.app-messages .hello{margin:14px 16px;padding:14px 16px;border-radius:18px;background:#f0fdf4;color:#14532d;font-size:15px;line-height:1.35}
+.app-messages .chat{padding:14px 12px calc(var(--app-bottom) + 8px);display:flex;flex-direction:column;gap:6px}
+.app-messages .day{align-self:center;font-size:12px;color:#8e8e93;margin:10px 0 2px}
+.app-messages .bub{max-width:78%;padding:9px 13px;border-radius:19px;font-size:16px;line-height:1.3;animation:msgIn .28s ease-out backwards}
+.app-messages .bub.in{align-self:flex-start;background:#e9e9eb;border-bottom-left-radius:6px}
+.app-messages .bub.out{align-self:flex-end;background:#16a34a;color:#fff;border-bottom-right-radius:6px}
+.app-messages .acts{align-self:flex-start;display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 8px}
+.app-messages .acts button{min-height:40px;padding:0 15px;border-radius:999px;font-size:15px;font-weight:600;background:#fff;border:2px solid #16a34a;color:#16a34a}
+.app-messages .acts button.go{background:#16a34a;color:#fff}
+.app-messages .acts button:active{transform:scale(.95)}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}`;
+      document.head.appendChild(c);
+    }
+    const timers = [];
+    const later = (f, ms) => timers.push(setTimeout(f, ms));
+    const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const replies = () => api.store.get("replies", {});
+    const setReply = (k, v) => { const r = replies(); r[k] = v; api.store.set("replies", r); };
+    const markRead = keys => { const s = api.store.get("read", {}); keys.forEach(k => s[k] = 1); api.store.set("read", s); };
+    function dayLabel(d) { const t = dayNo(); if (d === t) return "Today"; if (d === t - 1) return "Yesterday"; return new Date(d * 864e5 + 12 * 3600e3).toLocaleDateString("en", { weekday: "long" }); }
+
+    function list() {
+      api.setDark(true);
+      root.innerHTML = "";
+      const h = el("div", "mh", "<h1>Messages</h1>"); root.appendChild(h);
+      const b = el("div", "body"); root.appendChild(b);
+      const all = arrived(api), seen = api.store.get("read", {});
+      if (!api.store.get("hi", false)) b.appendChild(el("div", "hello", "Your games text you here! Every day brings two new challenges. Tap one to read it."));
+      const by = {};
+      all.forEach(x => { const g = x.m[0]; (by[g] = by[g] || []).push(x); });
+      const order = Object.keys(by).sort((a, c) => { const la = by[a][by[a].length - 1], lc = by[c][by[c].length - 1]; return (lc.day * 10 + +lc.key.split(":")[1]) - (la.day * 10 + +la.key.split(":")[1]); });
+      if (!order.length) b.appendChild(el("div", "empty", "No messages yet."));
+      order.forEach(g => {
+        const t = THREADS[g], last = by[g][by[g].length - 1], unread = by[g].some(x => !seen[x.key]);
+        const r = el("button", "row");
+        r.innerHTML = `<div class="av" style="background:${t.col}">${t.av}</div><div class="tx"><b>${esc(t.who)}</b><span>${esc(fill(last.m[1], api))}</span></div>${unread ? '<i class="dot"></i>' : ""}`;
+        r.onclick = () => { api.sfx("tap"); api.store.set("hi", true); thread(g); };
+        b.appendChild(r);
+      });
+    }
+
+    function thread(g) {
+      const t = THREADS[g];
+      root.innerHTML = "";
+      const h = el("div", "mh"); h.innerHTML = `<button class="bk">‹ Back</button><div class="tt">${esc(t.who)}<small>from ${esc(t.from)}</small></div>`;
+      $q(h, ".bk").onclick = () => { api.sfx("tap"); list(); };
+      root.appendChild(h);
+      const b = el("div", "body"); root.appendChild(b);
+      const chat = el("div", "chat"); b.appendChild(chat);
+      const items = arrived(api).filter(x => x.m[0] === g);
+      markRead(items.map(x => x.key));
+      let lastDay = null;
+      items.forEach((x, n) => {
+        if (x.day !== lastDay) { chat.appendChild(el("div", "day", dayLabel(x.day))); lastDay = x.day; }
+        const bub = el("div", "bub in", esc(fill(x.m[1], api))); bub.style.animationDelay = (n * 0.04) + "s"; chat.appendChild(bub);
+        const rep = replies()[x.key];
+        if (rep === "yes") { chat.appendChild(el("div", "bub out", "On it! ✨")); chat.appendChild(el("div", "bub in", esc(x.m[2]))); chat.appendChild(goBtn(g)); }
+        else if (rep === "no") { chat.appendChild(el("div", "bub out", "Later 💤")); chat.appendChild(el("div", "bub in", esc(NOPE[x.i % NOPE.length]))); }
+        else {
+          const a = el("div", "acts");
+          const yes = el("button", "go", "On it! ✨"), no = el("button", "", "Later 💤");
+          yes.onclick = () => answer(x, "yes", a, chat, g);
+          no.onclick = () => answer(x, "no", a, chat, g);
+          a.append(yes, no); chat.appendChild(a);
+        }
+      });
+      later(() => { b.scrollTop = b.scrollHeight; }, 30);
+    }
+    function goBtn(g) {
+      const a = el("div", "acts"); const t = THREADS[g];
+      const go = el("button", "go", "Open " + esc(t.from) + " ›");
+      go.onclick = () => { api.sfx("open"); if (api.open) api.open(g); else api.close(); };
+      a.appendChild(go); return a;
+    }
+    function answer(x, v, acts, chat, g) {
+      setReply(x.key, v); api.sfx("pop"); api.haptic(8);
+      const out = el("div", "bub out", v === "yes" ? "On it! ✨" : "Later 💤");
+      acts.replaceWith(out);
+      const typing = el("div", "bub in", "• • •"); out.after(typing);
+      later(() => {
+        typing.textContent = v === "yes" ? x.m[2] : NOPE[x.i % NOPE.length];
+        api.sfx("good");
+        if (v === "yes") {
+          typing.after(goBtn(g));
+          const n = api.store.get("yesCount", 0) + 1; api.store.set("yesCount", n);
+          if (api.store.get("gemDay", 0) !== dayNo()) { api.store.set("gemDay", dayNo()); api.gems.add(2); api.toast("+2 💎 for saying yes to a challenge"); }
+          api.achieve("msg_first", "First Reply", "Said yes to a challenge text");
+          if (n >= 7) api.achieve("msg_seven", "Challenge Taker", "Said yes to 7 challenge texts");
+          if (n >= 20) api.achieve("msg_twenty", "Always Ready", "Said yes to 20 challenge texts");
+          const games = new Set(Object.keys(replies()).filter(k => replies()[k] === "yes").map(k => { const it = arrived(api).find(y => y.key === k); return it && it.m[0]; }).filter(Boolean));
+          if (games.size >= 5) api.achieve("msg_five_games", "Busy Phone", "Said yes to texts from 5 different games");
+        }
+        const b = chat.parentNode; if (b) b.scrollTop = b.scrollHeight;
+      }, 900);
+    }
+    function $q(p, s) { return p.querySelector(s); }
+    list();
+    return () => { timers.forEach(clearTimeout); };
   }
 });
 
